@@ -5,7 +5,7 @@
    — CDN (Chart.js, lucide, Supabase JS, шрифты): stale-while-revalidate;
    — Supabase API / auth: НЕ перехватываются, всегда сеть.
    При изменении файлов приложения поднимайте VERSION — пользователи получат баннер обновления. */
-var VERSION='at-pwa-v3';
+var VERSION='at-pwa-v4';
 var SHELL=VERSION+'-shell';
 var RUNTIME=VERSION+'-runtime';
 var CORE=[
