@@ -23,6 +23,17 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Generate PNG icons
+        run: |
+          mkdir -p "$RUNNER_TEMP/icongen"
+          cd "$RUNNER_TEMP/icongen"
+          npm init -y >/dev/null 2>&1
+          npm install sharp@0.33.5 --no-audit --no-fund --loglevel=error
+          NODE_PATH="$RUNNER_TEMP/icongen/node_modules" node "$GITHUB_WORKSPACE/tools/make-icons.cjs"
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
