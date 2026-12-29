@@ -20,9 +20,14 @@ function todayISO(){return isoOf(new Date());}
 function parseISO(s){if(typeof s!=='string')return new Date(NaN);var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s);if(!m)return new Date(NaN);var d=new Date(+m[1],+m[2]-1,+m[3]);return isNaN(d.getTime())?new Date(NaN):d;}
 function isISO(s){return !isNaN(parseISO(s).getTime());}
 function monthKey(d){return typeof d==='string'?d.slice(0,7):'';}
-function fmtM(n){return new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',minimumFractionDigits:2,maximumFractionDigits:2}).format(num(n));}
-function fmtM0(n){return new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:0}).format(num(n));}
-function fmtN(n){return new Intl.NumberFormat('ru-RU').format(Math.round(num(n)));}
+var THIN='\u202F';
+function moneyStr(n,dec){var v=num(n),neg=v<0;v=Math.abs(v);
+var parts=v.toFixed(dec).split('.');
+var int=parts[0].replace(/\B(?=(\d{3})+(?!\d))/g,THIN);
+return(neg?'−':'')+int+(parts[1]?','+parts[1]:'')+THIN+'₽';}
+function fmtM(n){return moneyStr(n,2);}
+function fmtM0(n){return moneyStr(n,0);}
+function fmtN(n){return new Intl.NumberFormat('ru-RU').format(Math.round(num(n))).replace(/\u00A0/g,THIN);}
 function fmtD(s){if(!isISO(s))return'—';var p=s.split('-');return p[2]+'.'+p[1]+'.'+p[0];}
 function fmtDs(s){if(!isISO(s))return'—';var p=s.split('-');return p[2]+'.'+p[1]+'.'+p[0].slice(2);}
 function plural(n,a,b,c){n=Math.abs(n)%100;var d=n%10;if(n>10&&n<20)return c;if(d>1&&d<5)return b;if(d===1)return a;return c;}
