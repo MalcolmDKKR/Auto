@@ -126,8 +126,8 @@ main>.view.active>*:nth-child(n+6){animation-delay:.25s}
 .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:2px}
 .h-display{font-family:var(--font-d);font-weight:700;font-size:21px;letter-spacing:.01em}
 .sub{color:var(--text2);font-size:12.5px;margin-top:3px}
-.grid-2{display:grid;grid-template-columns:1fr;gap:14px}
-.grid-3{display:grid;grid-template-columns:1fr;gap:14px}
+.grid-2{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.grid-3{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 /* ═════════ КАРТОЧКИ / КНОПКИ ═════════ */
 .card{background:var(--surface);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow)}
 .card-pad{padding:16px}
