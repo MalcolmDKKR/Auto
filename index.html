@@ -13,6 +13,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/styles.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AutoTracker">
+<meta name="application-name" content="AutoTracker">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
 <script src="https://unpkg.com/lucide@0.454.0/dist/umd/lucide.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -35,6 +42,7 @@
 </nav>
 <div class="hdr-tools">
 <button class="sync-chip" id="syncChip" data-action="sync" title="Облако и аккаунт"></button>
+<button class="icon-btn" id="installBtn" data-action="install" title="Установить приложение" aria-label="Установить приложение" hidden><i data-lucide="download" class="ic"></i></button>
 <button class="icon-btn" id="themeBtn" data-action="theme" title="Сменить тему" aria-label="Сменить тему"></button>
 <button class="icon-btn" data-action="nav" data-tab="settings" title="Настройки" aria-label="Настройки"><i data-lucide="settings" class="ic"></i></button>
 </div>
@@ -364,6 +372,16 @@
 <div><label class="lbl">История операций</label><div class="hist-box" id="syncHistory"></div></div>
 </div>
 </div>
+<div class="card card-pad" id="pwaCard">
+<div class="card-h"><h3 class="card-t"><i data-lucide="smartphone" class="ic"></i>Приложение на устройство</h3><span class="badge accent" id="pwaBadge">Браузер</span></div>
+<p class="sub" id="pwaStatus">Установите AutoTracker как приложение: иконка на рабочем столе, отдельное окно без вкладок, работа офлайн.</p>
+<div class="frow" style="margin-top:12px">
+<button class="btn btn-primary" id="pwaInstallBtn" data-action="install" hidden><i data-lucide="download" class="ic"></i>Установить</button>
+<button class="btn btn-soft" id="pwaUpdateBtn" data-action="pwa-update" hidden><i data-lucide="refresh-cw" class="ic"></i>Обновить версию</button>
+<button class="btn btn-ghost" id="pwaCheckBtn" data-action="pwa-check"><i data-lucide="rotate-cw" class="ic"></i>Проверить обновления</button>
+</div>
+<p class="mini-det" id="pwaHint" style="margin-top:10px"></p>
+</div>
 <div class="card card-pad">
 <div class="card-h"><h3 class="card-t"><i data-lucide="history" class="ic"></i>Резервные копии</h3></div>
 <div class="frow">
@@ -440,6 +458,7 @@
 <script src="js/forms.js"></script>
 <script src="js/actions.js"></script>
 <script src="js/router.js"></script>
+<script src="js/pwa.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
