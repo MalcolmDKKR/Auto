@@ -126,7 +126,7 @@ document.addEventListener('click',function(e){try{handleClick(e);}catch(err){con
 document.addEventListener('change',function(e){try{handleChange(e);}catch(err){console.error(err);Toast.show('Сбой интерфейса: '+err.message,{type:'err'});}});
 document.addEventListener('input',function(e){try{handleInput(e);}catch(err){console.error(err);}});
 document.addEventListener('keydown',function(e){
-if(e.key==='Escape'){if(Modal.isOpen())Modal.close(null);else if(ui.drawerId)Drawer.close();else if($('stationSug').classList.contains('open'))closeSug();else if(!$('authGate').hidden)Auth.hideGate();else if(ui.tab==='settings'&&$('uId').value){resetUnitForm();$('uType').focus();}else if(ui.selectMode)clearSelection();return;}
+if(e.key==='Escape'){if(Modal.isOpen())Modal.close(null);else if(ui.drawerId)Drawer.close();else if($('stationSug').classList.contains('open'))closeSug();else if(!$('authGate').hidden){return;}else if(ui.tab==='settings'&&$('uId').value){resetUnitForm();$('uType').focus();}else if(ui.selectMode)clearSelection();return;}
 if(e.key==='Tab'){var panel=Modal.isOpen()?$('modalPanel'):(ui.drawerId?$('drawerPanel'):(!$('authGate').hidden?$('authPanel'):null));
 if(panel){var list=focusables(panel);
 if(list.length){var first=list[0],last=list[list.length-1];
