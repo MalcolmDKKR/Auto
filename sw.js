@@ -1,15 +1,15 @@
 'use strict';
 /* ═══════════ SERVICE WORKER · офлайн-оболочка AutoTracker ═══════════
-   Стратегия:
-   — навигация и свои файлы: network-first (всегда свежие после деплоя), офлайн → кэш;
-   — CDN (Chart.js, lucide, Supabase JS, шрифты): stale-while-revalidate;
-   — Supabase API / auth: НЕ перехватываются, всегда сеть.
-   При изменении файлов приложения поднимайте VERSION — пользователи получат баннер обновления. */
-var VERSION='at-pwa-v4';
+   Same-origin: network-first через cache:'reload' — обходит HTTP-кэш
+   GitHub Pages, поэтому свежий деплой доезжает без Ctrl+F5.
+   CDN: stale-while-revalidate. Supabase API/auth не перехватываются.
+   Ключи кэша без query-строки: ?v=N не ломает офлайн-фallback. */
+var VERSION='at-pwa-v5';
 var SHELL=VERSION+'-shell';
 var RUNTIME=VERSION+'-runtime';
 var CORE=[
-'./','./index.html','./manifest.webmanifest','./css/styles.css',
+'./','./index.html','./manifest.webmanifest',
+'./css/styles.css','./css/overrides.css',
 './js/config.js','./js/helpers.js','./js/core.js','./js/state.js','./js/overlays.js',
 './js/supabase.js','./js/auth.js','./js/sync.js','./js/charts.js','./js/render.js',
 './js/filters.js','./js/forms.js','./js/actions.js','./js/router.js','./js/pwa.js','./js/app.js',
@@ -22,9 +22,13 @@ var OPTIONAL=[
 var CDN_HOSTS=['cdn.jsdelivr.net','unpkg.com','fonts.googleapis.com','fonts.gstatic.com'];
 
 self.addEventListener('install',function(e){
-e.waitUntil(caches.open(SHELL).then(function(c){return c.addAll(CORE);}).then(function(){
-return caches.open(RUNTIME).then(function(c){return Promise.allSettled(OPTIONAL.map(function(u){return c.add(u);}));});
-}));
+e.waitUntil(caches.open(SHELL).then(function(c){
+return Promise.allSettled(CORE.map(function(u){return c.add(new Request(u,{cache:'reload'}));}));
+}).then(function(){
+return caches.open(RUNTIME).then(function(c){
+return Promise.allSettled(OPTIONAL.map(function(u){return c.add(u);}));
+});
+}).then(function(){return self.skipWaiting();}));
 });
 
 self.addEventListener('activate',function(e){
@@ -44,22 +48,23 @@ var url=new URL(req.url);
 if(url.protocol!=='http:'&&url.protocol!=='https:')return;
 
 if(url.origin===self.location.origin){
-if(req.mode==='navigate'){
-e.respondWith(fetch(req).then(function(r){
-if(r&&r.ok){var copy=r.clone();caches.open(SHELL).then(function(c){c.put('./index.html',copy);}).catch(function(){});}
+var isNav=req.mode==='navigate';
+var key=isNav?new URL('./index.html',self.location.href).href:(url.origin+url.pathname);
+e.respondWith(fetch(req,{cache:'reload'}).then(function(r){
+if(r&&r.ok){var copy=r.clone();caches.open(SHELL).then(function(c){c.put(key,copy);}).catch(function(){});}
 return r;
-}).catch(function(){return caches.match('./index.html').then(function(hit){return hit||caches.match('./');});}));
-return;
-}
-e.respondWith(fetch(req).then(function(r){
-if(r&&r.ok){var copy=r.clone();caches.open(SHELL).then(function(c){c.put(req,copy);}).catch(function(){});}
-return r;
-}).catch(function(){return caches.match(req);}));
+}).catch(function(){
+return caches.match(key).then(function(hit){
+if(hit)return hit;
+if(isNav)return caches.match(new URL('./',self.location.href).href);
+return caches.match(req,{ignoreSearch:true});
+});
+}));
 return;
 }
 
 if(CDN_HOSTS.indexOf(url.hostname)>=0){
-e.respondWith(caches.match(req).then(function(hit){
+e.respondWith(caches.match(req,{ignoreSearch:true}).then(function(hit){
 var net=fetch(req).then(function(r){
 if(r&&(r.ok||r.type==='opaque')){var copy=r.clone();caches.open(RUNTIME).then(function(c){c.put(req,copy);}).catch(function(){});}
 return r;
