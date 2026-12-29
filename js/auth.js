@@ -42,7 +42,7 @@ if(/Email not confirmed/i.test(m))return'E-mail не подтверждён — 
 if(/already registered|already been registered/i.test(m))return'Этот e-mail уже зарегистрирован — войдите';
 if(/rate limit|too many/i.test(m))return'Слишком много попыток — подождите минуту';
 if(/Password should be/i.test(m))return'Пароль слишком короткий (минимум 6 символов)';
-if(/Failed to fetch|NetworkError|ERR_BLOCKED|ERR_CONNECTION|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED|fetch/i.test(m)){var host=SB.url?SB.url.replace(/^https?:\/\//,'').replace(/\/.*$/,''):'(URL не задан)';return'Нет связи с '+host+' — отключите блокировщик/антивирус, проверьте URL проекта или откройте в приватном окне';}
+if(/Failed to fetch|NetworkError|fetch/i.test(m))return'Нет связи с Supabase — проверьте сеть и URL проекта';
 return m;},
 submit:function(){if(this.busy)return;var self=this;
 var email=$('authEmail').value.trim(),pass=$('authPass').value,reg=this.mode==='register';
