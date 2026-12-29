@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" id="metaTheme" content="#060a12">
+<title>AutoTracker — гараж, топливо, расходы</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a101c'/%3E%3Cpath d='M14 40a18 18 0 1 1 36 0' fill='none' stroke='%2322d3ee' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='M32 40 44 26' stroke='%235b8cff' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='40' r='4' fill='%23eef3fb'/%3E%3C/svg%3E">
+<script>
+(function(){try{var t=localStorage.getItem('autotracker_theme');if(t!=='light'&&t!=='dark'){t=window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';}document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<script src="https://unpkg.com/lucide@0.454.0/dist/umd/lucide.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+<div class="bg"></div><div class="bg-aurora bg-a"></div><div class="bg-aurora bg-b"></div><div class="bg-grid"></div><div class="bg-grain"></div>
+<noscript><p style="padding:20px;text-align:center">Для работы AutoTracker включите JavaScript.</p></noscript>
+<header class="hdr" id="appHeader">
+<div class="hdr-in">
+<div class="logo"><span class="logo-mark"><i data-lucide="gauge" class="ic"></i></span><span class="logo-word">AUTOTRACKER</span></div>
+<button class="plate" id="plateBtn" data-action="garage" title="Открыть гараж" aria-label="Гараж">
+<i data-lucide="car" class="ic"></i><span class="trunc" id="plateModel">—</span><span class="plate-year" id="plateYear"></span>
+</button>
+<nav class="top-nav" id="topNav" aria-label="Разделы">
+<button class="nav-btn" data-action="nav" data-tab="dashboard"><i data-lucide="gauge" class="ic"></i>Обзор</button>
+<button class="nav-btn" data-action="nav" data-tab="journal"><i data-lucide="receipt" class="ic"></i>Журнал</button>
+<button class="nav-btn" data-action="nav" data-tab="fuel"><i data-lucide="fuel" class="ic"></i>Заправки</button>
+<button class="nav-btn" data-action="nav" data-tab="mileage"><i data-lucide="activity" class="ic"></i>Пробег</button>
+<button class="btn btn-primary btn-sm" data-action="add" data-kind="expense" style="margin-left:6px"><i data-lucide="plus" class="ic"></i>Добавить</button>
+</nav>
+<div class="hdr-tools">
+<button class="sync-chip" id="syncChip" data-action="sync" title="Облако и аккаунт"></button>
+<button class="icon-btn" id="themeBtn" data-action="theme" title="Сменить тему" aria-label="Сменить тему"></button>
+<button class="icon-btn" data-action="nav" data-tab="settings" title="Настройки" aria-label="Настройки"><i data-lucide="settings" class="ic"></i></button>
+</div>
+</div>
+</header>
+<main id="main">
+<!-- ═════ ОБЗОР ═════ -->
+<section class="view stack" id="view-dashboard">
+<div class="page-head">
+<div><h1 class="h-display">Обзор</h1><p class="sub" id="dashCarName"></p></div>
+</div>
+<div class="cluster">
+<div class="cluster-top">
+<div class="grow">
+<div class="hero-lbl"><i data-lucide="wallet" class="ic"></i>Вложено всего</div>
+<div class="hero-val" id="heroTotal">0 ₽</div>
+<div class="hero-spark" id="heroSpark" title="Расходы по месяцам"></div>
+</div>
+<div class="odo-wrap">
+<span class="odo-lbl">Одометр</span>
+<div class="odo" id="odoCluster"></div>
+</div>
+</div>
+<div class="cluster-stats">
+<div><span class="lbl2"><i data-lucide="gauge" class="ic"></i>Стоимость км</span><div class="mini-val" id="statKmCost">0 ₽</div><div class="mini-det" id="statKmDetail"></div></div>
+<div><span class="lbl2"><i data-lucide="calendar" class="ic"></i>В этом месяце</span><div class="mini-val" id="statMonth">0 ₽</div><div class="mini-det" id="statMonthDelta"></div></div>
+<div><span class="lbl2"><i data-lucide="trending-up" class="ic"></i>В среднем / мес</span><div class="mini-val" id="statAvg">0 ₽</div><div class="mini-det" id="statAvgDetail"></div></div>
+</div>
+</div>
+<div class="card card-pad" id="plansCard" hidden>
+<div class="card-h">
+<h3 class="card-t"><i data-lucide="flag" class="ic"></i>Пит-стоп · плановые работы</h3>
+<div style="display:flex;align-items:center;gap:12px"><span class="plans-total" id="plansTotal"></span><button class="btn btn-soft btn-sm" data-action="add" data-kind="plan"><i data-lucide="plus" class="ic"></i>План</button></div>
+</div>
+<p class="mini-det" style="margin:-6px 0 10px">Перетащите строку мышью или используйте стрелки — порядок сохранится.</p>
+<div class="set-list" id="plansList"></div>
+</div>
+<div class="grid-2">
+<div class="card card-pad">
+<div class="card-h"><h3 class="card-t"><i data-lucide="bar-chart-3" class="ic"></i>Динамика расходов</h3>
+<div class="seg"><button class="seg-btn" data-action="tl-mode" data-mode="month">По мес.</button><button class="seg-btn" data-action="tl-mode" data-mode="year">По годам</button></div>
+</div>
+<div class="chart-wrap" id="timelineWrap"><canvas id="timelineChart"></canvas></div>
+<div class="chart-empty" id="timelineEmpty" hidden><i data-lucide="bar-chart-3" class="ic"></i>Добавьте первый расход — появится динамика</div>
+</div>
+<div class="card card-pad">
+<div class="card-h"><h3 class="card-t"><i data-lucide="pie-chart" class="ic"></i>Категории</h3><span class="badge">клик → журнал</span></div>
+<div id="catWrap">
+<div class="donut-box"><canvas id="catChart"></canvas><div class="donut-center"><b id="catCenterTotal">0 ₽</b><span>всего</span></div></div>
+<div class="legend" id="catLegend"></div>
+</div>
+<div class="chart-empty" id="catEmpty" hidden><i data-lucide="pie-chart" class="ic"></i>Пока пусто</div>
+</div>
+</div>
+<div class="grid-2 grid-2e">
+<div class="card card-pad">
+<div class="card-h"><h3 class="card-t"><i data-lucide="layers" class="ic"></i>Структура затрат</h3></div>
+<div id="structWrap"><div class="struct-bar" id="structBar"></div><div class="struct-legend" id="structLegend"></div></div>
+<div class="chart-empty" id="structEmpty" hidden><i data-lucide="layers" class="ic"></i>Нет разбивки по запчастям и работам</div>
+</div>
+<div class="card card-pad">
+<div class="card-h"><h3 class="card-t"><i data-lucide="trophy" class="ic"></i>Топ-5 расходов</h3></div>
+<div class="set-list" id="topList"></div>
+</div>
+</div>
+<div class="card card-pad">
+<div class="card-h"><h3 class="card-t"><i data-lucide="cog" class="ic"></i>Важные агрегаты</h3><button class="btn btn-ghost btn-sm" data-action="nav" data-tab="settings"><i data-lucide="settings" class="ic"></i>Настроить</button></div>
+<div class="units-strip" id="unitsStrip"></div>
+</div>
+</section>
+<!-- ═════ ЖУРНАЛ ═════ -->
+<section class="view stack" id="view-journal">
+<div class="page-head">
+<div><h1 class="h-display">Журнал расходов</h1><p class="sub" id="jCount"></p></div>
+<button class="btn btn-primary btn-sm only-d" data-action="add" data-kind="expense"><i data-lucide="plus" class="ic"></i>Расход</button>
+</div>
+<div class="card card-pad stack" style="gap:12px">
+<div class="toolbar">
+<div class="search-box"><i data-lucide="search" class="ic"></i><input class="field" id="fSearch" data-input="f-q" type="text" placeholder="Поиск: масло, ремень, АЗС…  ( / )" autocomplete="off"><button class="search-x" id="fSearchClear" data-action="search-x" hidden aria-label="Очистить поиск"><i data-lucide="x" class="ic"></i></button></div>
+<select class="field" id="fCategory" data-change="f-cat" style="width:auto;min-width:150px" aria-label="Категория"></select>
+<select class="field" id="fSort" data-change="f-sort" style="width:auto" aria-label="Сортировка">
+<option value="date_desc">Сначала новые</option><option value="date_asc">Сначала старые</option>
+<option value="sum_desc">Сумма ↓</option><option value="sum_asc">Сумма ↑</option>
+<option value="odo_desc">Пробег ↓</option><option value="odo_asc">Пробег ↑</option>
+</select>
+<button class="btn btn-ghost btn-sm" id="filtersBtn" data-action="filters" aria-expanded="false" aria-controls="filtersPanel" style="min-height:46px"><i data-lucide="sliders-horizontal" class="ic"></i>Фильтры<span class="count-badge" id="filtersBadge" hidden></span></button>
+<button class="btn btn-ghost btn-sm" data-action="views" style="min-height:46px"><i data-lucide="bookmark" class="ic"></i>Виды</button>
+<button class="btn btn-ghost btn-sm only-m" id="selectModeBtn" data-action="selmode" aria-pressed="false" style="min-height:46px"><i data-lucide="list-checks" class="ic"></i>Выбрать</button>
+</div>
+<div class="filters" id="filtersPanel">
+<div class="fgrid fgrid-3">
+<div><label class="lbl">Дата от</label><input type="date" class="field" id="fDateFrom" data-change="f-date-from"></div>
+<div><label class="lbl">Дата до</label><input type="date" class="field" id="fDateTo" data-change="f-date-to"></div>
+<div><label class="lbl">Сумма от, ₽</label><input type="number" class="field" id="fAmtMin" data-input="f-amt-min" min="0" placeholder="0"></div>
+<div><label class="lbl">Сумма до, ₽</label><input type="number" class="field" id="fAmtMax" data-input="f-amt-max" min="0" placeholder="∞"></div>
+<div><label class="lbl">Пробег от, км</label><input type="number" class="field" id="fOdoMin" data-input="f-odo-min" min="0" placeholder="0"></div>
+<div><label class="lbl">Пробег до, км</label><input type="number" class="field" id="fOdoMax" data-input="f-odo-max" min="0" placeholder="∞"></div>
+</div>
+<div style="margin-top:12px;display:flex;justify-content:flex-end"><button class="btn btn-ghost btn-sm" data-action="freset"><i data-lucide="rotate-ccw" class="ic"></i>Сбросить все</button></div>
+</div>
+<div class="fchips" id="filterChips"></div>
+</div>
+<div class="card" style="overflow:hidden">
+<div class="tbl-wrap only-d" id="journalTableWrap">
+<table class="tbl">
+<thead><tr>
+<th class="sel-col" style="width:38px"><input type="checkbox" id="selHead" data-change="sel-head" aria-label="Выбрать все видимые"></th>
+<th>Дата</th><th>Пробег</th><th>Категория</th><th>Описание / разбивка</th><th class="r">Сумма</th><th class="r">Действия</th>
+</tr></thead>
+<tbody id="journalBody"></tbody>
+</table>
+</div>
+<div class="only-m" id="journalCards"></div>
+<div class="empty" id="journalEmpty" hidden>
+<span class="empty-ic"><i data-lucide="inbox" class="ic"></i></span>
+<p>Записей не найдено.<br><span class="dim">Измените фильтры или добавьте первый расход.</span></p>
+<div class="frow" style="justify-content:center">
+<button class="btn btn-soft btn-sm" data-action="add" data-kind="expense"><i data-lucide="plus" class="ic"></i>Добавить расход</button>
+<button class="btn btn-ghost btn-sm" data-action="demo-add"><i data-lucide="sparkles" class="ic"></i>Демо-гараж</button>
+</div>
+</div>
+</div>
+</section>
+<!-- ═════ ЗАПРАВКИ ═════ -->
+<section class="view stack" id="view-fuel">
+<div class="page-head">
+<div><h1 class="h-display">Заправки</h1><p class="sub">Расход, цены и любимые АЗС</p></div>
+<button class="btn btn-primary btn-sm" data-action="add" data-kind="fuel"><i data-lucide="plus" class="ic"></i>Заправка</button>
+</div>
+<div class="grid-3">
+<div class="card card-pad"><span class="lbl2"><i data-lucide="fuel" class="ic"></i>Средний расход</span><div class="mini-val" style="font-size:26px" id="fuelAvgCons">0.0 л</div><div class="mini-det">на 100 км</div></div>
+<div class="card card-pad"><span class="lbl2"><i data-lucide="banknote" class="ic"></i>Средняя цена</span><div class="mini-val" style="font-size:26px" id="fuelAvgPrice">0 ₽</div><div class="mini-det">за литр</div></div>
+<div class="card card-pad"><span class="lbl2"><i data-lucide="wallet" class="ic" style="color:var(--greenInk)"></i>Всего на топливо</span><div class="mini-val" style="font-size:26px" id="fuelTotal">0 ₽</div><div class="mini-det" id="fuelVolume"></div></div>
+</div>
+<div class="card card-pad">
+<div class="card-h"><h3 class="card-t"><i data-lucide="activity" class="ic"></i>Динамика расхода, л/100 км</h3><span class="badge">красная точка &gt; 15 л</span></div>
+<div class="chart-wrap" id="fuelChartWrap"><canvas id="fuelChart"></canvas></div>
+<div class="chart-empty" id="fuelChartEmpty" hidden><i data-lucide="activity" class="ic"></i>Нужно минимум две заправки с пробегом</div>
+</div>
+<div class="card card-pad" id="stationsCard" hidden>
+<div class="card-h"><h3 class="card-t"><i data-lucide="award" class="ic"></i>Топ АЗС</h3>
+<div class="seg"><button class="seg-btn" data-action="st-mode" data-mode="count">По визитам</button><button class="seg-btn" data-action="st-mode" data-mode="sum">По сумме</button><button class="seg-btn" data-action="st-mode" data-mode="liters">По литрам</button></div>
+</div>
+<div id="stationsList"></div>
+</div>
+<div class="card" style="overflow:hidden">
+<div class="tbl-wrap only-d" id="fuelTableWrap">
+<table class="tbl">
+<thead><tr><th>Дата</th><th>АЗС</th><th>Пробег</th><th>Литры</th><th>Цена/л</th><th class="r">Сумма</th><th class="c">Расход</th><th class="r">Действия</th></tr></thead>
+<tbody id="fuelBody"></tbody>
+</table>
+</div>
+<div class="only-m" id="fuelCards"></div>
+<div class="empty" id="fuelEmpty" hidden>
+<span class="empty-ic"><i data-lucide="fuel" class="ic"></i></span>
+<p>Заправок пока нет.</p>
+<button class="btn btn-soft btn-sm" data-action="add" data-kind="fuel"><i data-lucide="plus" class="ic"></i>Добавить заправку</button>
+</div>
+</div>
+</section>
+<!-- ═════ ПРОБЕГ ═════ -->
+<section class="view stack" id="view-mileage">
+<div class="page-head"><div><h1 class="h-display">Пробег</h1><p class="sub">Одометр и история фиксации</p></div></div>
+<div class="cluster" style="padding:18px">
+<div class="cluster-top" style="align-items:center">
+<div><span class="odo-lbl">Текущий пробег</span><div class="odo" id="odoMain" style="margin-top:8px"></div></div>
+<div class="cluster-stats" style="border:none;margin:0;padding:0;flex:1;min-width:230px">
+<div><span class="lbl2">За месяц</span><div class="mini-val" id="mmMonth">0 км</div></div>
+<div><span class="lbl2">За год</span><div class="mini-val" id="mmYear">0 км</div></div>
+<div><span class="lbl2">В среднем / день</span><div class="mini-val" id="mmAvg">0 км</div></div>
+</div>
+</div>
+</div>
+<div class="card card-pad">
+<div class="card-h"><h3 class="card-t"><i data-lucide="line-chart" class="ic"></i>История пробега</h3></div>
+<div class="chart-wrap" id="mileageChartWrap"><canvas id="mileageChart"></canvas></div>
+<div class="chart-empty" id="mileageChartEmpty" hidden><i data-lucide="line-chart" class="ic"></i>Зафиксируйте пробег минимум дважды</div>
+</div>
+<div class="card card-pad">
+<div class="card-h"><h3 class="card-t"><i data-lucide="plus-circle" class="ic"></i>Зафиксировать пробег</h3></div>
+<form id="mileageForm" class="fgrid fgrid-3">
+<div><label class="lbl">Дата</label><input type="date" class="field" id="mDate" required></div>
+<div><label class="lbl">Пробег, км</label><input type="number" class="field" id="mValue" min="1" required placeholder="Например: 53 200" inputmode="numeric"></div>
+<div style="display:flex;align-items:flex-end"><button type="submit" class="btn btn-primary" style="width:100%"><i data-lucide="save" class="ic"></i>Сохранить</button></div>
+</form>
+</div>
+<div class="card" style="overflow:hidden">
+<div class="tbl-wrap only-d" id="mileageTableWrap">
+<table class="tbl"><thead><tr><th>Дата</th><th>Пробег</th><th>Изменение</th><th class="r">Действия</th></tr></thead><tbody id="mileageBody"></tbody></table>
+</div>
+<div class="only-m" id="mileageCards"></div>
+<div class="empty" id="mileageListEmpty" hidden><span class="empty-ic"><i data-lucide="activity" class="ic"></i></span><p>Записей о пробеге пока нет.</p></div>
+</div>
+</section>
+<!-- ═════ ДОБАВИТЬ / РЕДАКТИРОВАТЬ ═════ -->
+<section class="view stack" id="view-add">
+<div class="page-head">
+<div><h1 class="h-display" id="addTitle">Новая запись</h1><p class="sub">Расход, заправка или плановая работа</p></div>
+<div class="frow" style="gap:7px">
+<span class="badge warn" id="dirtyBadge" hidden><i data-lucide="circle-dot" class="ic" style="width:11px;height:11px"></i>Не сохранено</span>
+<span class="badge accent" id="editBadge" hidden><i data-lucide="pencil" class="ic" style="width:11px;height:11px"></i>Режим редактирования</span>
+</div>
+</div>
+<div class="card">
+<div style="padding:14px 16px 0"><div class="seg" id="addSeg" style="width:100%;display:flex">
+<button class="seg-btn" data-action="addtab" data-kind="expense" style="flex:1">Расход</button>
+<button class="seg-btn" data-action="addtab" data-kind="fuel" style="flex:1">Заправка</button>
+<button class="seg-btn" data-action="addtab" data-kind="plan" style="flex:1">План</button>
+</div></div>
+<div class="card-pad" id="formExpense">
+<form id="expenseForm">
+<input type="hidden" id="expId">
+<div class="fgrid" style="margin-bottom:13px">
+<div><label class="lbl">Дата</label><input type="date" class="field" id="expDate" required></div>
+<div><label class="lbl">Пробег, км</label><input type="number" class="field" id="expOdo" min="0" required inputmode="numeric"></div>
+</div>
+<div style="margin-bottom:13px"><label class="lbl">Категория</label><select class="field" id="expCategory" required></select></div>
+<div style="margin-bottom:16px"><label class="lbl">Описание события</label><input type="text" class="field" id="expDesc" placeholder="Например: Замена масла и фильтров" required></div>
+<div class="card-h" style="margin-bottom:9px"><label class="lbl" style="margin:0">Разбивка суммы</label><button type="button" class="btn btn-soft btn-sm" data-action="item-add"><i data-lucide="plus" class="ic"></i>Строка</button></div>
+<div class="set-list" id="itemsBox"></div>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-top:15px;padding-top:14px;border-top:1px dashed var(--line2)">
+<span class="lbl" style="margin:0">Итого</span><span class="mono" style="font-weight:700;font-size:23px;color:var(--cyanInk)" id="expTotal">0 ₽</span>
+</div>
+<div class="form-actions">
+<button type="submit" class="btn btn-primary"><i data-lucide="save" class="ic"></i>Сохранить запись</button>
+<button type="button" class="btn btn-ghost" data-action="cancel-edit">Отмена</button>
+</div>
+</form>
+</div>
+<div class="card-pad" id="formFuel" hidden>
+<form id="fuelForm">
+<input type="hidden" id="fuelId">
+<div class="fgrid" style="margin-bottom:13px">
+<div><label class="lbl">Дата</label><input type="date" class="field" id="fuelDate" required></div>
+<div><label class="lbl">Пробег, км</label><input type="number" class="field" id="fuelOdo" min="0" required inputmode="numeric"></div>
+</div>
+<div class="rel" id="stationWrap" style="margin-bottom:13px">
+<label class="lbl">АЗС</label>
+<input type="text" class="field" id="fuelStation" data-input="station" placeholder="Лукойл, Газпромнефть…" autocomplete="off">
+<div class="sug" id="stationSug"></div>
+<p class="mini-det" style="margin-top:5px">Начните вводить — подскажем ранее использованные АЗС</p>
+</div>
+<div class="fgrid fgrid-3">
+<div><label class="lbl">Литры</label><input type="number" class="field" id="fuelLiters" data-input="fuel-liters" step="0.01" min="0.01" required inputmode="decimal"></div>
+<div><label class="lbl">Цена за литр, ₽</label><input type="number" class="field" id="fuelPrice" data-input="fuel-price" step="0.01" min="0.01" required inputmode="decimal"></div>
+<div><label class="lbl">Сумма, ₽</label><input type="number" class="field" id="fuelSum" readonly tabindex="-1"></div>
+</div>
+<div class="form-actions">
+<button type="submit" class="btn btn-primary"><i data-lucide="fuel" class="ic"></i>Сохранить заправку</button>
+<button type="button" class="btn btn-ghost" data-action="cancel-edit">Отмена</button>
+</div>
+</form>
+</div>
+<div class="card-pad" id="formPlan" hidden>
+<form id="planForm">
+<input type="hidden" id="planId">
+<div style="margin-bottom:13px"><label class="lbl">Работа / цель</label><input type="text" class="field" id="planTitle" placeholder="Например: Замена ремня ГРМ" required></div>
+<div style="margin-bottom:13px"><label class="lbl">Примерная стоимость, ₽</label><input type="number" class="field" id="planCost" min="0" placeholder="0" inputmode="numeric"></div>
+<div><label class="lbl">Заметки</label><textarea class="field" id="planNotes" rows="3" placeholder="Запчасти, сроки, детали…"></textarea></div>
+<div class="form-actions">
+<button type="submit" class="btn btn-primary"><i data-lucide="flag" class="ic"></i>В план</button>
+<button type="button" class="btn btn-ghost" data-action="cancel-edit">Отмена</button>
+</div>
+</form>
+</div>
+</div>
+</section>
+<!-- ═════ НАСТРОЙКИ ═════ -->
+<section class="view stack" id="view-settings">
+<div class="page-head"><div><h1 class="h-display">Настройки</h1><p class="sub">Гараж, категории, агрегаты и облако</p></div></div>
+<div class="card card-pad">
+<div class="card-h"><h3 class="card-t"><i data-lucide="car" class="ic"></i>Гараж</h3><button class="btn btn-soft btn-sm" data-action="car-add"><i data-lucide="plus" class="ic"></i>Автомобиль</button></div>
+<div class="set-list" id="garageList"></div>
+</div>
+<div class="card card-pad">
+<div class="card-h"><h3 class="card-t"><i data-lucide="pencil" class="ic"></i>Профиль текущего авто</h3></div>
+<form id="profileForm" class="stack" style="gap:13px">
+<div class="fgrid"><div><label class="lbl">Марка и модель</label><input type="text" class="field" id="pModel" placeholder="Toyota Camry"></div><div><label class="lbl">Год выпуска</label><input type="number" class="field" id="pYear" placeholder="2021" inputmode="numeric"></div></div>
+<div><label class="lbl">VIN</label><input type="text" class="field mono" id="pVin" placeholder="XW7…" style="text-transform:uppercase;letter-spacing:.08em"></div>
+<div class="fgrid"><div><label class="lbl">Начальный пробег, км</label><input type="number" class="field" id="pOdo" min="0" inputmode="numeric"></div><div><label class="lbl">Цена покупки, ₽</label><input type="number" class="field" id="pCost" min="0" inputmode="numeric"></div></div>
+<button type="submit" class="btn btn-primary"><i data-lucide="save" class="ic"></i>Сохранить профиль</button>
+</form>
+</div>
+<div class="card card-pad">
+<div class="card-h"><h3 class="card-t"><i data-lucide="palette" class="ic"></i>Категории расходов</h3><button class="btn btn-soft btn-sm" data-action="cat-add"><i data-lucide="plus" class="ic"></i>Категория</button></div>
+<div class="set-list" id="catList"></div>
+</div>
+<div class="card card-pad">
+<div class="card-h"><h3 class="card-t"><i data-lucide="cog" class="ic"></i>Агрегаты и характеристики</h3><span class="badge accent" id="unitEditBadge" hidden><i data-lucide="pencil" class="ic" style="width:11px;height:11px"></i>Редактирование</span></div>
+<form id="unitForm" class="fgrid fgrid-3" style="margin-bottom:14px">
+<input type="hidden" id="uId">
+<div><label class="lbl" for="uType">Тип</label><input type="text" class="field" id="uType" list="unitTypes" placeholder="Двигатель" autocomplete="off"></div>
+<div><label class="lbl" for="uName">Наименование</label><input type="text" class="field" id="uName" placeholder="2GR-FKS" autocomplete="off"></div>
+<div><label class="lbl" for="uSpecs">Характеристики</label><input type="text" class="field" id="uSpecs" placeholder="3.5 V6 · 249 л.с." autocomplete="off"></div>
+<div style="grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap">
+<button type="submit" class="btn btn-ghost grow" id="unitSubmit"><i data-lucide="plus" class="ic"></i><span>Добавить агрегат</span></button>
+<button type="button" class="btn btn-ghost" id="unitCancel" data-action="unit-cancel" hidden>Отмена</button>
+</div>
+<datalist id="unitTypes">
+<option value="Двигатель"></option><option value="Коробка передач"></option><option value="Привод"></option>
+<option value="Шины"></option><option value="Диски"></option><option value="АКБ"></option>
+<option value="Тормоза"></option><option value="Подвеска"></option><option value="Масло и жидкости"></option>
+<option value="Фильтры"></option><option value="Свет"></option><option value="Электроника"></option>
+<option value="Охлаждение"></option><option value="Кондиционер"></option><option value="Выхлоп"></option>
+<option value="Салон"></option><option value="Кузов"></option><option value="Топливная система"></option>
+</datalist>
+</form>
+<div class="set-list" id="unitsList"></div>
+</div>
+<div class="card card-pad">
+<div class="card-h"><h3 class="card-t"><i data-lucide="cloud" class="ic"></i>Облако · Supabase</h3></div>
+<p class="sub" style="margin-bottom:14px">Личное облако на вашей закрытой базе Supabase. Данные каждого аккаунта изолированы политиками RLS. При открытии страницы данные загружаются — отправка происходит после ваших изменений.</p>
+<div class="stack" style="gap:13px">
+<div id="accountBox"></div>
+<div class="fgrid">
+<div><label class="lbl">URL проекта</label><input type="url" class="field mono" id="sbUrl" placeholder="https://xxxx.supabase.co" autocomplete="off"></div>
+<div><label class="lbl">Anon public key</label><input type="text" class="field mono" id="sbKey" placeholder="eyJhbGciOi…" autocomplete="off"></div>
+</div>
+<button class="btn btn-soft" data-action="sb-connect" style="width:100%"><i data-lucide="plug" class="ic"></i>Подключить проект</button>
+<p class="mini-det">Anon-ключ публичный и безопасный при включённом RLS. Секретный service_role ключ сюда вставлять нельзя. Значения можно заранее прописать в js/config.js.</p>
+<div class="frow">
+<button class="btn btn-primary" data-action="sync-up" style="flex:1"><i data-lucide="upload-cloud" class="ic"></i>В облако</button>
+<button class="btn btn-ghost" data-action="sync-down" style="flex:1"><i data-lucide="download-cloud" class="ic"></i>Из облака</button>
+</div>
+<p class="sub" id="syncStatus"></p>
+<button class="btn btn-danger btn-sm" data-action="sync-reset"><i data-lucide="rotate-ccw" class="ic"></i>Отключить облако на этом устройстве</button>
+<div><label class="lbl">История операций</label><div class="hist-box" id="syncHistory"></div></div>
+</div>
+</div>
+<div class="card card-pad">
+<div class="card-h"><h3 class="card-t"><i data-lucide="history" class="ic"></i>Резервные копии</h3></div>
+<div class="frow">
+<button class="btn btn-ghost" data-action="export" style="flex:1"><i data-lucide="download" class="ic"></i>Экспорт JSON</button>
+<button class="btn btn-ghost" data-action="import" style="flex:1"><i data-lucide="upload" class="ic"></i>Импорт JSON</button>
+<button class="btn btn-soft" data-action="demo-add" style="flex:1"><i data-lucide="sparkles" class="ic"></i>Демо-гараж</button>
+<input type="file" id="importFile" data-change="import-file" accept=".json,application/json" hidden>
+</div>
+<p class="mini-det" style="margin-top:9px">Импорт пропускает битые записи по одной и показывает отчёт, а не падает целиком.</p>
+</div>
+<div class="card card-pad danger-zone">
+<div class="card-h"><h3 class="card-t" style="color:var(--redInk)"><i data-lucide="alert-triangle" class="ic" style="color:var(--redInk)"></i>Опасная зона</h3></div>
+<div class="stack" style="gap:10px">
+<button class="btn btn-danger" data-action="clear-all" style="width:100%"><i data-lucide="trash-2" class="ic"></i>Очистить данные на этом устройстве</button>
+<p class="mini-det">Облачная копия при этом НЕ меняется — её можно вернуть кнопкой «Из облака».</p>
+<button class="btn btn-solid-danger" data-action="clear-cloud" style="width:100%"><i data-lucide="cloud-off" class="ic"></i>Стереть и облачную копию</button>
+</div>
+</div>
+</section>
+</main>
+<nav class="bottom-nav" id="bottomNav" aria-label="Разделы">
+<button class="bnav-btn" data-action="nav" data-tab="dashboard"><i data-lucide="gauge" class="ic"></i>Обзор</button>
+<button class="bnav-btn" data-action="nav" data-tab="journal"><i data-lucide="receipt" class="ic"></i>Журнал</button>
+<div class="fab-slot"><button class="fab" data-action="add" data-kind="expense" aria-label="Добавить"><i data-lucide="plus" class="ic"></i></button></div>
+<button class="bnav-btn" data-action="nav" data-tab="fuel"><i data-lucide="fuel" class="ic"></i>Топливо</button>
+<button class="bnav-btn" data-action="nav" data-tab="mileage"><i data-lucide="activity" class="ic"></i>Пробег</button>
+</nav>
+<div class="bulkbar" id="bulkBar" hidden>
+<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:13px;font-weight:600"><span class="bulk-count" id="bulkCount">0</span> выбрано</span>
+<span class="bulk-hidden" id="bulkHidden" hidden></span>
+<button class="btn btn-ghost btn-sm" data-action="selall">Все видимые</button>
+<button class="btn btn-ghost btn-sm" data-action="s elclear"><i data-lucide="x" class="ic"></i>Снять</button>
+</div>
+<div style="display:flex;gap:7px;flex-wrap:wrap">
+<button class="btn btn-ghost btn-sm" id="bulkCat" data-action="bulk-cat"><i data-lucide="tag" class="ic"></i>Категория</button>
+<button class="btn btn-ghost btn-sm" id="bulkDup" data-action="bulk-dup"><i data-lucide="copy" class="ic"></i>Дублировать</button>
+<button class="btn btn-solid-danger btn-sm" id="bulkDel" data-action="bulk-del"><i data-lucide="trash-2" class="ic"></i>Удалить</button>
+</div>
+</div>
+<div class="auth-gate" id="authGate" hidden>
+<div class="auth-panel" id="authPanel" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+<div class="auth-logo"><span class="logo-mark"><i data-lucide="gauge" class="ic"></i></span><span class="logo-word">AUTOTRACKER</span></div>
+<h2 class="auth-title" id="authTitle">Семейный гараж</h2>
+<p class="auth-sub" id="authSub">Войдите, чтобы данные синхронизировались между устройствами.</p>
+<div class="seg auth-seg">
+<button type="button" class="seg-btn active" data-auth="tab" data-mode="login">Вход</button>
+<button type="button" class="seg-btn" data-auth="tab" data-mode="register">Регистрация</button>
+</div>
+<form id="authForm" class="stack" style="gap:12px">
+<div><label class="lbl">E-mail</label><input type="email" class="field" id="authEmail" required autocomplete="username" placeholder="you@example.com"></div>
+<div><label class="lbl">Пароль</label><div class="rel"><input type="password" class="field" id="authPass" required minlength="6" autocomplete="current-password" style="padding-right:46px"><button type="button" class="search-x" data-auth="eye" aria-label="Показать пароль"><i data-lucide="eye" class="ic"></i></button></div></div>
+<div id="authPass2Wrap" hidden><label class="lbl">Повторите пароль</label><input type="password" class="field" id="authPass2" autocomplete="new-password"></div>
+<p class="auth-err" id="authErr" hidden></p>
+<button type="submit" class="btn btn-primary" id="authSubmit"><i data-lucide="log-in" class="ic"></i><span>Войти</span></button>
+</form>
+<button type="button" class="btn btn-ghost btn-sm" data-auth="local" style="width:100%;margin-top:10px"><i data-lucide="hard-drive" class="ic"></i>Продолжить без аккаунта (локально)</button>
+<p class="auth-note">Личный инструмент для семьи. Каждый аккаунт видит только свои данные — доступ разграничен политиками RLS в закрытой базе.</p>
+</div>
+</div>
+<div class="overlay" id="drawerRoot"><div class="drawer-panel" id="drawerPanel" role="dialog" aria-modal="true" aria-label="Детали записи"><div class="drawer-grip"></div><div class="drawer-body" id="drawerBody"></div></div></div>
+<div class="modal-wrap" id="modalRoot"><div class="modal-panel" id="modalPanel" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-title" id="modalTitle"></div><div id="modalBody"></div><div class="modal-actions" id="modalActions"></div></div></div>
+<div class="toast-root" id="toastRoot" aria-live="polite"></div>
+<script src="js/config.js"></script>
+<script src="js/helpers.js"></script>
+<script src="js/core.js"></script>
+<script src="js/state.js"></script>
+<script src="js/overlays.js"></script>
+<script src="js/supabase.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/sync.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/render.js"></script>
+<script src="js/filters.js"></script>
+<script src="js/forms.js"></script>
+<script src="js/actions.js"></script>
+<script src="js/router.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
