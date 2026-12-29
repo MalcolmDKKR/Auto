@@ -6,7 +6,19 @@ for(var j=0;j<str.length;j++){var cell=el.children[j],inner=cell.firstChild;if(i
 function renderSpark(el,exp){var now=new Date();var buckets=[];for(var i=7;i>=0;i--){var d=new Date(now.getFullYear(),now.getMonth()-i,1);var k=d.getFullYear()+'-'+pad2(d.getMonth()+1);buckets.push({k:k,label:MONTHS[d.getMonth()]+' '+d.getFullYear(),v:0});}
 exp.forEach(function(e){var b=buckets.find(function(x){return x.k===monthKey(e&&e.date);});if(b)b.v+=num(e.totalCost);});
 var max=Math.max.apply(null,buckets.map(function(b){return b.v;}).concat([1]));
-fill(el,buckets.map(function(b){return h('span',{'class':'spark-bar'+(b.v===0?' zero':''),style:'height:'+(b.v===0?6:Math.max(10,(b.v/max)*100))+'%',title:b.label+': '+fmtM0(b.v)});}));}
+if(ui.sparkMonth&&!buckets.some(function(b){return b.k===ui.sparkMonth;}))ui.sparkMonth=null;
+fill(el,buckets.map(function(b){var hot=ui.sparkMonth===b.k;
+return h('button',{type:'button','class':'spark-bar'+(hot?' hot':''),'data-action':'spark-tip','data-key':b.k,'aria-label':b.label+': '+fmtM0(b.v),'aria-pressed':hot?'true':'false'},
+h('span',{'class':'spark-fill'+(b.v===0?' zero':''),style:'height:'+(b.v===0?6:Math.max(10,(b.v/max)*100))+'%'}));}));
+updateSparkRead();}
+function sparkSelect(key){if(!key)return;ui.sparkMonth=key;
+document.querySelectorAll('#heroSpark .spark-bar').forEach(function(b){var on=b.getAttribute('data-key')===key;b.classList.toggle('hot',on);b.setAttribute('aria-pressed',on?'true':'false');});
+updateSparkRead();}
+function updateSparkRead(){var el=$('sparkRead');if(!el)return;var k=ui.sparkMonth;
+if(!k){fill(el,h('span',{'class':'dim',text:'Коснитесь столбца — покажем месяц и сумму'}));return;}
+var p=k.split('-');var label=MONTHS[+p[1]-1]+' '+p[0];
+var sum=curCar().expenses.filter(function(e){return monthKey(e&&e.date)===k;}).reduce(function(s,e){return s+num(e.totalCost);},0);
+fill(el,h('span',{text:label+' · '}),h('b',{text:fmtM0(sum)}));}
 /* ═══════════ РЕНДЕР ═══════════ */
 var Render={
 all:function(){this.header();this.view(ui.tab);updateBulk();},
@@ -28,7 +40,7 @@ var mSum=exp.filter(function(e){return monthKey(e.date)===mk;}).reduce(function(
 var pSum=exp.filter(function(e){return monthKey(e.date)===pk;}).reduce(function(s,e){return s+num(e.totalCost);},0);
 var avg=avgMonth(exp);
 updateSpecificNode('dashCarName',(car.profile.model||'Без названия')+(car.profile.year?' · '+car.profile.year:'')+' · '+exp.length+' '+plural(exp.length,'запись','записи','записей'));
-countUp($('heroTotal'),total,fmtM0);countUp($('statKmCost'),driven>0?total/driven:0,function(v){return v.toFixed(2)+' ₽';});
+countUp($('heroTotal'),total,fmtM0);countUp($('statKmCost'),driven>0?total/driven:0,function(v){return v.toFixed(2)+THIN+'₽';});
 updateSpecificNode('statKmDetail','Пройдено '+fmtN(driven)+' км');
 countUp($('statMonth'),mSum,fmtM0);countUp($('statAvg'),avg.avg,fmtM0);
 updateSpecificNode('statAvgDetail','За '+avg.months+' '+plural(avg.months,'месяц','месяца','месяцев'));
