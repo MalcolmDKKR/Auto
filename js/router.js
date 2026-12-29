@@ -86,6 +86,7 @@ case'drawer-x':Drawer.close();break;
 case'install':PWA.install();break;
 case'pwa-update':PWA.applyUpdate();break;
 case'pwa-check':PWA.checkUpdate();break;
+case'pwa-diag':PWA.diagnose();break;
 }}
 function handleChange(e){var t=e.target.closest('[data-change]');if(!t)return;var c=t.getAttribute('data-change'),id=t.getAttribute('data-id');
 switch(c){
