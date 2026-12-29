@@ -3,12 +3,18 @@
 function renderOdo(el,val){var str=String(Math.max(0,Math.round(num(val)))).padStart(6,'0');
 if(el.childElementCount!==str.length+1){var cells=[];for(var i=0;i<str.length;i++)cells.push(h('span',{'class':'odo-cell'+(i===str.length-1?' odo-last':'')},h('span',{text:str[i]})));cells.push(h('span',{'class':'odo-unit',text:'км'}));fill(el,cells);return;}
 for(var j=0;j<str.length;j++){var cell=el.children[j],inner=cell.firstChild;if(inner.textContent!==str[j]){inner.textContent=str[j];cell.classList.remove('tick');void cell.offsetWidth;cell.classList.add('tick');}}}
-function renderSpark(el,exp){var now=new Date();var buckets=[];for(var i=7;i>=0;i--){var d=new Date(now.getFullYear(),now.getMonth()-i,1);var k=d.getFullYear()+'-'+pad2(d.getMonth()+1);buckets.push({k:k,label:MONTHS[d.getMonth()]+' '+d.getFullYear(),v:0});}
+var sparkBound=false;
+function bindSpark(){if(sparkBound)return;var el=$('heroSpark');if(!el)return;sparkBound=true;
+function pick(e){var t=e.target;return t&&t.closest?t.closest('.spark-bar'):null;}
+el.addEventListener('click',function(e){var b=pick(e);if(!b)return;e.preventDefault();sparkSelect(b.getAttribute('data-key'));});
+el.addEventListener('pointerover',function(e){if(e.pointerType==='touch')return;var b=pick(e);if(b)sparkSelect(b.getAttribute('data-key'));});
+el.addEventListener('focusin',function(e){var b=pick(e);if(b)sparkSelect(b.getAttribute('data-key'));});}
+function renderSpark(el,exp){bindSpark();var now=new Date();var buckets=[];for(var i=7;i>=0;i--){var d=new Date(now.getFullYear(),now.getMonth()-i,1);var k=d.getFullYear()+'-'+pad2(d.getMonth()+1);buckets.push({k:k,label:MONTHS[d.getMonth()]+' '+d.getFullYear(),v:0});}
 exp.forEach(function(e){var b=buckets.find(function(x){return x.k===monthKey(e&&e.date);});if(b)b.v+=num(e.totalCost);});
 var max=Math.max.apply(null,buckets.map(function(b){return b.v;}).concat([1]));
 if(ui.sparkMonth&&!buckets.some(function(b){return b.k===ui.sparkMonth;}))ui.sparkMonth=null;
 fill(el,buckets.map(function(b){var hot=ui.sparkMonth===b.k;
-return h('button',{type:'button','class':'spark-bar'+(hot?' hot':''),'data-action':'spark-tip','data-key':b.k,'aria-label':b.label+': '+fmtM0(b.v),'aria-pressed':hot?'true':'false'},
+return h('button',{type:'button','class':'spark-bar'+(hot?' hot':''),'data-key':b.k,title:b.label+': '+fmtM0(b.v),'aria-label':b.label+': '+fmtM0(b.v),'aria-pressed':hot?'true':'false'},
 h('span',{'class':'spark-fill'+(b.v===0?' zero':''),style:'height:'+(b.v===0?6:Math.max(10,(b.v/max)*100))+'%'}));}));
 updateSparkRead();}
 function sparkSelect(key){if(!key)return;ui.sparkMonth=key;
@@ -17,8 +23,9 @@ updateSparkRead();}
 function updateSparkRead(){var el=$('sparkRead');if(!el)return;var k=ui.sparkMonth;
 if(!k){fill(el,h('span',{'class':'dim',text:'Коснитесь столбца — покажем месяц и сумму'}));return;}
 var p=k.split('-');var label=MONTHS[+p[1]-1]+' '+p[0];
-var sum=curCar().expenses.filter(function(e){return monthKey(e&&e.date)===k;}).reduce(function(s,e){return s+num(e.totalCost);},0);
-fill(el,h('span',{text:label+' · '}),h('b',{text:fmtM0(sum)}));}
+var rows=curCar().expenses.filter(function(e){return monthKey(e&&e.date)===k;});
+var sum=rows.reduce(function(s,e){return s+num(e.totalCost);},0);
+fill(el,h('span',{'class':'spark-m',text:label}),document.createTextNode(' · '),h('b',{text:fmtM0(sum)}),h('span',{'class':'dim',text:' · '+rows.length+' '+plural(rows.length,'запись','записи','записей')}));}
 /* ═══════════ РЕНДЕР ═══════════ */
 var Render={
 all:function(){this.header();this.view(ui.tab);updateBulk();},
