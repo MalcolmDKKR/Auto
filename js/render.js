@@ -182,7 +182,7 @@ if($('uId').value&&!car.units.some(function(u){return u.id===$('uId').value;}))r
 fill($('unitsList'),car.units.length?car.units.map(unitRowNode):
 [h('p',{'class':'dim',style:'font-size:12.5px;text-align:center;padding:10px',text:'Агрегаты не добавлены'})]);
 setUnitFormMode($('uId').value);
-$('sbUrl').value=SB.url;$('sbKey').value=SB.key;this.account();Sync.chip(Sync.state);Sync.renderHistory();icons();},
+$('sbUrl').value=SB.url;$('sbKey').value=SB.key;this.account();Sync.chip(Sync.state);Sync.renderHistory();if(window.PWA)PWA.renderUI();icons();},
 account:function(){var box=$('accountBox');if(!box)return;
 if(!SB.configured()){fill(box,h('p',{'class':'mini-det',text:'Укажите URL проекта и anon-ключ, затем нажмите «Подключить».'}));icons();return;}
 if(Auth.user){fill(box,h('div',{'class':'garage-row current'},ic('user'),
