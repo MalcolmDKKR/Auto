@@ -4,7 +4,7 @@
    GitHub Pages, поэтому свежий деплой доезжает без Ctrl+F5.
    CDN: stale-while-revalidate. Supabase API/auth не перехватываются.
    Ключи кэша без query-строки: ?v=N не ломает офлайн-фallback. */
-var VERSION='at-pwa-v6';
+var VERSION='at-pwa-v5';
 var SHELL=VERSION+'-shell';
 var RUNTIME=VERSION+'-runtime';
 var CORE=[
