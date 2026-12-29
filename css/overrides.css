@@ -1,0 +1,108 @@
+/* ═══════════════════════════════════════════════════════════
+   СЛОЙ ФИНАЛЬНЫХ КОРРЕКЦИЙ · подключается ПОСЛЕ styles.css
+   Здесь только то, что должно победить каскад независимо
+   от истории правок базового файла.
+   ═══════════════════════════════════════════════════════════ */
+
+/* ── 1. Системная подсветка тапа: полное подавление ── */
+*{-webkit-tap-highlight-color:rgba(0,0,0,0)!important}
+button,a,[role="button"],[data-action],[data-modal],[data-auth],[data-change],
+input,select,textarea,label,summary{touch-action:manipulation}
+button{-webkit-user-select:none;user-select:none}
+
+/* ── 2. Тактильность, повторяющая контур элемента ──
+   filter и transform работают с уже отрисованными пикселями,
+   поэтому не создают прямоугольных областей поверх формы. */
+[data-action]:active:not(:disabled),
+[data-modal]:active:not(:disabled),
+[data-auth]:active:not(:disabled),
+.pick-row:active,.sug-item:active,.legend-row:active,.top-row:active{filter:brightness(1.16) saturate(1.06)}
+.btn:active:not(:disabled){transform:scale(.96)}
+.btn-sm:active:not(:disabled){transform:scale(.95)}
+.icon-btn:active:not(:disabled){transform:scale(.88)}
+.btn-icon:active:not(:disabled){transform:scale(.86);background:none;border-color:transparent}
+.fab:active{transform:translateX(-50%) scale(.9)}
+.plate:active{transform:scale(.98)}
+.sync-chip:active{transform:scale(.96)}
+.bnav-btn:active{color:var(--cyanInk)}
+.bnav-btn:active .ic{transform:scale(.84)}
+.nav-btn:active,.seg-btn:active{box-shadow:inset 0 0 0 1.5px var(--accentLine)}
+.search-x:active,.toast-x:active{transform:translateY(-50%) scale(.86);background:none}
+.toast-act:active{transform:scale(.95)}
+.fchip button:active{transform:scale(.85);background:none}
+.spark-bar:active .spark-fill{filter:brightness(1.45)}
+/* Прямоугольные фоны прошлых итераций сняты: у td и rc-main нет радиуса */
+.desc-cell:active,.rc-main:active,.rowcard:active,.legend-row:active,
+.pick-row:active,.sug-item:active,.nav-btn:active,.seg-btn:active{background:none}
+.desc-cell:active,.rc-main:active{filter:brightness(1.2)}
+.bnav-btn .ic{transition:transform .14s cubic-bezier(.2,.7,.3,1),color .2s}
+
+/* ── 3. Кластер обзора: два независимых трека ──
+   Одометр — auto-колонка с константной шириной.
+   Герой — minmax(0,1fr), сжимается только сам. */
+.cluster-hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start}
+.cluster-hero>.grow{min-width:0;width:100%}
+.cluster-hero .hero-lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cluster-hero .hero-val{font-size:clamp(21px,5.8vw,44px);white-space:nowrap;letter-spacing:-.02em;margin-top:7px}
+.cluster-hero .hero-spark{width:100%;max-width:none;margin-top:12px}
+.cluster-hero .spark-read{width:100%;max-width:none;min-height:30px;margin-top:8px}
+.cluster-hero .odo-wrap{min-width:0;align-items:flex-end;gap:5px}
+.cluster-hero .odo-lbl{white-space:nowrap;font-size:9.5px;letter-spacing:.12em}
+.cluster-hero .odo{flex:none;flex-wrap:nowrap;gap:2px;max-width:none;min-width:0}
+.cluster-hero .odo-cell{flex:none;width:20px;min-width:20px;height:32px;font-size:15px;border-radius:5px}
+.cluster-hero .odo-unit{flex:none;margin-left:4px;font-size:11px}
+.spark-bar{flex:1 1 0;min-width:0;height:100%;display:flex;align-items:flex-end;padding:0;background:none;border:none;cursor:pointer}
+.spark-bar:focus{outline:none}
+.spark-fill{width:100%;border-radius:4px 4px 2px 2px;background:linear-gradient(180deg,var(--cyan),var(--blue));transition:height .55s cubic-bezier(.2,.7,.3,1),filter .18s,box-shadow .18s}
+.spark-fill.zero{background:var(--surface2)}
+.spark-bar.hot .spark-fill{box-shadow:0 0 0 1.5px var(--cyanInk),0 0 12px var(--glow)}
+.spark-bar:focus-visible .spark-fill{box-shadow:0 0 0 2px var(--cyan),0 0 12px var(--glow)}
+.spark-read{font-size:11.5px;color:var(--text2);line-height:1.35}
+.spark-read b{font-family:var(--font-m);color:var(--cyanInk);font-weight:700}
+.spark-read .spark-m{font-weight:600;color:var(--text)}
+
+/* ── 4. Страховка от горизонтального переполнения ── */
+.card,.chart-wrap,.donut-box,.grid-2>*,.grid-3>*,.fgrid>*,.units-strip>*{min-width:0}
+.chart-wrap canvas,.donut-box canvas{max-width:100%}
+.grid-2,.grid-3,.units-strip,.fgrid{grid-template-columns:minmax(0,1fr)}
+.cluster-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+/* ── 5. Плановые работы: двухэтажная строка на мобильном ── */
+.plan-row .grow{overflow-wrap:break-word}
+@media(max-width:639px){
+.plan-row{flex-wrap:wrap;row-gap:8px}
+.plan-row>.grow{flex:1 1 100%}
+.plan-row .acts{margin-left:auto}
+}
+
+/* ── 6. Нижняя панель: сплошной фон и свой слой ──
+   backdrop-filter над canvas давал пропадание панели и белый артефакт. */
+.bottom-nav{background:var(--surfaceSolid);backdrop-filter:none;-webkit-backdrop-filter:none;transform:translateZ(0)}
+
+/* ── 7. Адаптив треков ── */
+@media(min-width:640px){
+.fgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.fgrid-3{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}
+.grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.units-strip{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.cluster-hero{gap:18px}
+.cluster-hero .hero-val{margin-top:8px}
+.cluster-hero .hero-spark{margin-top:14px}
+.cluster-hero .odo-wrap{gap:6px}
+.cluster-hero .odo-lbl{font-size:10px;letter-spacing:.16em}
+.cluster-hero .odo{gap:3px}
+.cluster-hero .odo-cell{width:29px;min-width:29px;height:42px;font-size:21px;border-radius:6px}
+.cluster-hero .odo-unit{margin-left:5px;font-size:12px}
+}
+@media(min-width:900px){
+.grid-2{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+.grid-2e{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.units-strip{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:359px){
+.cluster-hero{gap:8px}
+.cluster-hero .odo{gap:2px}
+.cluster-hero .odo-cell{width:17px;min-width:17px;height:28px;font-size:13px}
+.cluster-hero .odo-unit{margin-left:3px;font-size:10px}
+.cluster-hero .odo-lbl{font-size:9px;letter-spacing:.1em}
+}
