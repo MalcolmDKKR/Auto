@@ -9,4 +9,5 @@ boot('аккаунт',function(){Auth.init();});
 boot('тема',applyThemeBtn);
 boot('формы',function(){resetExpense();resetFuel();resetPlan();});
 boot('отрисовка',function(){Render.all();icons();});
+boot('pwa',function(){PWA.init();});
 });
