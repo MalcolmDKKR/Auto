@@ -12,7 +12,7 @@ var STRUCT=[{k:'parts',label:'Запчасти',color:'#5b8cff',icon:'wrench'},{
 var appData={currentCarId:null,cars:[],meta:{updatedAt:0}};
 var ui={tab:'dashboard',addTab:'expense',timelineMode:'month',stationMode:'count',sort:'date_desc',
 filters:{category:'all',q:'',dateFrom:'',dateTo:'',amtMin:'',amtMax:'',odoMin:'',odoMax:''},
-selection:new Set(),selectMode:false,expanded:new Set(),editReturn:null,drawerId:null,composing:false,filtersOpen:false};
+selection:new Set(),selectMode:false,expanded:new Set(),editReturn:null,drawerId:null,composing:false,filtersOpen:false,sparkMonth:null};
 var UIStore={
 save:function(){try{sessionStorage.setItem(KEYS.UI,JSON.stringify({tab:ui.tab,filters:ui.filters,sort:ui.sort,timelineMode:ui.timelineMode,stationMode:ui.stationMode}));}catch(e){}},
 restore:function(){try{var raw=sessionStorage.getItem(KEYS.UI);if(!raw)return;var s=JSON.parse(raw);if(['dashboard','journal','fuel','mileage','add','settings'].indexOf(s.tab)>=0)ui.tab=s.tab;if(s.filters)Object.keys(ui.filters).forEach(function(k){if(typeof s.filters[k]==='string')ui.filters[k]=s.filters[k];});if(typeof s.sort==='string')ui.sort=s.sort;if(s.timelineMode)ui.timelineMode=s.timelineMode;if(s.stationMode)ui.stationMode=s.stationMode;}catch(e){}}
