@@ -37,6 +37,7 @@ if(!window.supabase){Toast.show('Библиотека Supabase не загруз
 if(SB.setConfig(url,key)){Auth.rebind();Sync.init();Toast.show('Supabase подключён',{type:'ok'});Auth.showGate();}
 else Toast.show('Не удалось создать клиент Supabase — проверьте URL и ключ',{type:'err'});
 break;}
+case'spark-tip':sparkSelect(t.getAttribute('data-key'));break;
 case'tl-mode':ui.timelineMode=t.getAttribute('data-mode');UIStore.save();Render.dashboard();break;
 case'st-mode':ui.stationMode=t.getAttribute('data-mode');UIStore.save();Render.fuel();break;
 case'legend-cat':ui.filters.category=t.getAttribute('data-cat');UIStore.save();go('journal');break;
@@ -175,6 +176,9 @@ var legend=$('catLegend');
 legend.addEventListener('pointerover',function(e){var row=e.target.closest('[data-index]');var c=Charts.map.cat;if(!row||!c)return;var i=+row.getAttribute('data-index');
 try{c.setActiveElements([{datasetIndex:0,index:i}]);c.tooltip.setActiveElements([{datasetIndex:0,index:i}],{x:0,y:0});c.update('none');}catch(err){}});
 legend.addEventListener('pointerout',function(){var c=Charts.map.cat;if(!c)return;try{c.setActiveElements([]);c.tooltip.setActiveElements([],{x:0,y:0});c.update('none');}catch(err){}});
+var spark=$('heroSpark');
+spark.addEventListener('pointerover',function(e){var b=e.target.closest('.spark-bar');if(b)sparkSelect(b.getAttribute('data-key'));});
+spark.addEventListener('focusin',function(e){var b=e.target.closest('.spark-bar');if(b)sparkSelect(b.getAttribute('data-key'));});
 var dragId=null;var pl=$('plansList');
 pl.addEventListener('dragstart',function(e){var row=e.target.closest('.plan-row');if(!row)return;dragId=row.getAttribute('data-id');row.classList.add('dragging');e.dataTransfer.effectAllowed='move';});
 pl.addEventListener('dragover',function(e){e.preventDefault();var row=e.target.closest('.plan-row');pl.querySelectorAll('.drag-over').forEach(function(r){r.classList.remove('drag-over');});if(row&&row.getAttribute('data-id')!==dragId)row.classList.add('drag-over');});
