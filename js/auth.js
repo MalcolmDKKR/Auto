@@ -66,7 +66,6 @@ return SB.client.auth.signOut().then(function(res){if(res.error)throw res.error;
 (function(){var g=$('authGate');if(!g)return;
 g.addEventListener('click',function(e){var t=e.target.closest('[data-auth]');if(!t)return;var a=t.getAttribute('data-auth');
 if(a==='tab'){Auth.setMode(t.getAttribute('data-mode'));Auth.err('');}
-else if(a==='local'){Auth.hideGate();Toast.show('Локальный режим: данные только в этом браузере. Войти можно кнопкой в шапке.',{type:'info',duration:8000});}
 else if(a==='eye'){var inp=$('authPass');var show=inp.type==='password';inp.type=show?'text':'password';t.setAttribute('aria-label',show?'Скрыть пароль':'Показать пароль');fill(t,ic(show?'eye-off':'eye'));icons();}});
 $('authForm').addEventListener('submit',function(e){e.preventDefault();Auth.submit();});
 })();
