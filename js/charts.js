@@ -54,4 +54,4 @@ var t=c.options.plugins&&c.options.plugins.tooltip;if(t){t.backgroundColor=b.tip
 c.data.datasets.forEach(function(ds){if(c.config.type==='doughnut')ds.borderColor=b.tipBg;if(c.config.type==='line')ds.pointBorderColor=b.tipBg;});
 c.update('none');});}
 };
-if(window.Chart){Chart.defaults.font.family="'Inter',system-ui,sans-serif";Chart.defaults.font.size=11;}
+if(window.Chart){Chart.defaults.font.family="'Inter',system-ui,sans-serif";Chart.defaults.font.size=11;Chart.defaults.resizeDelay=160;}
