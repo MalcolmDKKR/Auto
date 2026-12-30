@@ -139,18 +139,18 @@ startPull:function(){var self=this;if(!this.creds()||!navigator.onLine)return Pr
 this.pending=this.isDirty();this.chip('load');
 return this._fetch().then(function(remote){
 var rT=num(remote.meta&&remote.meta.updatedAt),lT=num(appData.meta&&appData.meta.updatedAt);
-var localEmpty=isEmptyState(appData),remoteEmpty=isEmptyState(remote);
-if(remoteEmpty&&!localEmpty){self.chip(self.pending?'warn':'idle',self.pending?'Не отправлено':'Локально новее');self.log('Автозагрузка пропущена: облако пустое, локальные данные не тронуты');return;}
+var localEmpty=isEmptyState(appData),remoteEmpty=isEmptyState(remote),changed=remote._rev!==self.baseAt;
+if(remoteEmpty){if(localEmpty){self.setBase(remote._rev);self.chip('idle','Актуально');}else{self.chip(self.pending?'warn':'idle',self.pending?'Не отправлено':'Локально новее');self.log('Облако пустое, локальные данные не тронуты');}return;}
 if(self.isDirty()){
-if(rT>self.baseAt+1000||(!self.baseAt&&!remoteEmpty)){
+if(changed){
 self.conflict=true;self.chip('err','Конфликт');self.log('Старт: неотправленные правки и изменённое облако — требуется решение',true);
 Toast.show('Есть неотправленные правки, и облако изменилось на другом устройстве.',{type:'err',duration:10000,action:{label:'Решить',fn:function(){self.resolveConflict(remote);}}});
 return;}
 self.chip('warn','Не отправлено');self.log('Старт: локальные правки сохранены, отправка только вручную');
 Toast.show('Есть неотправленные изменения. Отправить в облако?',{type:'info',duration:9000,action:{label:'Отправить',fn:function(){self.up(false);}}});
 return;}
-if(localEmpty||rT>lT){self._apply(remote);self.chip('ok','Загружено');self.log('Автозагрузка при старте: данные обновлены из облака');return;}
-if(lT>rT){self.chip('idle','Локально новее');self.log('Автозагрузка: локальная копия новее облака. Отправка — только вручную.');return;}
+if(localEmpty||(changed&&(self.baseAt||rT>=lT))){self._apply(remote);self.chip('ok','Загружено');self.log('Автозагрузка при старте: данные обновлены из облака');return;}
+if(changed){self.chip('idle','Локально новее');self.log('Локальная копия новее облака. Отправка — только вручную.');return;}
 self.chip('idle','Актуально');
 }).catch(function(e){self.chip(navigator.onLine?'err':'offline');console.log('Автозагрузка не удалась:',e.message);});},
 reset:function(){var self=this;return Modal.confirm('Отключить облако на этом устройстве? URL и ключ будут удалены, локальные данные останутся.',{title:'Отключить Supabase',ok:'Отключить',danger:true}).then(function(ok){if(!ok)return;
