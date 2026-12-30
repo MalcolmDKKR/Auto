@@ -26,6 +26,9 @@ apply:function(id){var v=this.list.find(function(x){return x.id===id;});if(!v)re
 };
 /* ═══════════ ДАННЫЕ ═══════════ */
 function addMileageLog(car,date,mileage){if(!Array.isArray(car.mileageLogs))car.mileageLogs=[];mileage=num(mileage);if(!isISO(date)||mileage<=0)return;if(!car.mileageLogs.some(function(l){return l.date===date&&l.mileage===mileage;}))car.mileageLogs.push({id:uid(),date:date,mileage:mileage});}
+function dropMileageLog(car,old){if(!old)return;
+var used=car.expenses.some(function(e){return e.date===old.date&&num(e.mileage)===num(old.mileage);});
+if(!used)car.mileageLogs=car.mileageLogs.filter(function(l){return!(l.date===old.date&&num(l.mileage)===num(old.mileage));});}
 function recalcFuel(car){var logs=(car.expenses||[]).filter(function(e){return e&&e.isFuel;}).sort(function(a,b){return num(a.mileage)-num(b.mileage);});
 logs.forEach(function(l,i){if(i===0){l.fuelConsumption=null;return;}var d=num(l.mileage)-num(logs[i-1].mileage);l.fuelConsumption=d>0?(num(l.fuelLiters)/d)*100:null;});}
 function migrateCar(car){
@@ -57,7 +60,7 @@ function countRecords(st){var n=0;((st&&st.cars)||[]).forEach(function(c){n+=(c.
 /* persistState — запись без изменения метки времени и без облака (загрузка, миграции, переключение авто) */
 function persistState(){appData.meta=appData.meta||{};if(typeof appData.meta.updatedAt!=='number')appData.meta.updatedAt=Date.now();if(typeof appData.meta.dirtyAt!=='number')appData.meta.dirtyAt=0;return StorageManager.set(KEYS.MAIN,StateSerializer.serialize(appData));}
 /* saveState — только реальные мутации: версии записей, tombstones, метка времени, флаг «не отправлено» */
-function saveState(triggerSync){appData.meta=appData.meta||{};var now=Date.now();stampChanges(now);appData.meta.updatedAt=now;appData.meta.dirtyAt=now;appData.meta.schema=5;Sync.pending=true;persistState();if(triggerSync!==false)Sync.queue();}
+function saveState(triggerSync){appData.meta=appData.meta||{};var now=Date.now();stampChanges(now);appData.meta.updatedAt=now;appData.meta.dirtyAt=now;appData.meta.schema=5;Sync.pending=true;Undo.rev++;persistState();if(triggerSync!==false)Sync.queue();}
 function curCar(){return appData.cars.find(function(c){return c.id===appData.currentCarId;})||appData.cars[0];}
 function carOdo(car){var m=num(car.profile.initialMileage);car.expenses.forEach(function(e){var v=num(e&&e.mileage);if(v>m)m=v;});car.mileageLogs.forEach(function(l){var v=num(l&&l.mileage);if(v>m)m=v;});return m;}
 function fuelOf(car){return car.expenses.filter(function(e){return e&&e.isFuel;});}
@@ -122,14 +125,16 @@ if(stampBase[pk]!==ps){car.profileUpdatedAt=now;car.updatedAt=now;stampBase[pk]=
 if(typeof car.profileUpdatedAt!=='number')car.profileUpdatedAt=num(car.updatedAt)||now;
 RECORD_COLLECTIONS.forEach(function(coll){(car[coll]||[]).forEach(function(r){
 if(!r||!r.id)return;
-var k=recKey(car.id,coll,r.id);seen[k]=true;delete del[r.id];
+var k=recKey(car.id,coll,r.id);seen[k]=true;delete del[k];delete del[r.id];
 var sig=recSig(r);
-if(stampBase[k]!==sig||typeof r.updatedAt!=='number'){r.updatedAt=now;stampBase[k]=sig;}
+if(stampBase[k]!==sig||typeof r.updatedAt!=='number'){r.updatedAt=now;car.updatedAt=now;stampBase[k]=sig;}
 });});});
 Object.keys(stampBase).forEach(function(k){if(seen[k])return;
 var i1=k.indexOf('|'),i2=k.indexOf('|',i1+1);
 var coll=k.slice(i1+1,i2),rid=k.slice(i2+1);
-if(coll!=='profile')del[coll==='car'?'car:'+rid:rid]=now;
+var cid=k.slice(0,i1);
+if(coll==='car')del['car:'+rid]=now;
+else if(coll!=='profile'&&seen[recKey(cid,'car',cid)]){del[k]=now;(appData.cars||[]).forEach(function(c){if(c.id===cid)c.updatedAt=now;});}
 delete stampBase[k];});
 pruneTombstones();}
 function mergeStates(local,remote){
@@ -138,21 +143,22 @@ var rem=StateSerializer.deserialize(StateSerializer.serialize(remote||{cars:[]})
 var del={};
 [local.meta&&local.meta.deleted,rem.meta&&rem.meta.deleted].forEach(function(d){if(!d||typeof d!=='object')return;Object.keys(d).forEach(function(id){del[id]=Math.max(num(del[id]),num(d[id]));});});
 function ts(r){return num(r&&r.updatedAt);}
-function alive(id,r){var t=num(del[id]);return!t||t<=ts(r);}
-function mergeColl(dst,src){var index={};
+function alive(key,id,coll,r){var t=num(del[key]);if(coll!=='categories')t=Math.max(t,num(del[id]));return!t||t<=ts(r);}
+function mergeColl(dst,src,carId,coll){var index={};
+function ok(r){return alive(recKey(carId,coll,r.id),r.id,coll,r);}
 dst.forEach(function(r,i){if(r&&r.id)index[r.id]=i;});
-(src||[]).forEach(function(r){if(!r||!r.id||!alive(r.id,r))return;
+(src||[]).forEach(function(r){if(!r||!r.id||!ok(r))return;
 var i=index[r.id];
 if(i==null){dst.push(r);index[r.id]=dst.length-1;return;}
 if(ts(r)>ts(dst[i]))dst[i]=r;});
-for(var i=dst.length-1;i>=0;i--){var r=dst[i];if(!r||!r.id||!alive(r.id,r))dst.splice(i,1);}}
+for(var i=dst.length-1;i>=0;i--){var r=dst[i];if(!r||!r.id||!ok(r))dst.splice(i,1);}}
 out.cars=out.cars||[];
 var ci={};out.cars.forEach(function(c,i){if(c&&c.id)ci[c.id]=i;});
 (rem.cars||[]).forEach(function(rc){if(!rc||!rc.id)return;
 var i=ci[rc.id];
 if(i==null){out.cars.push(rc);ci[rc.id]=out.cars.length-1;return;}
 var lc=out.cars[i];
-RECORD_COLLECTIONS.forEach(function(coll){lc[coll]=lc[coll]||[];mergeColl(lc[coll],rc[coll]);});
+RECORD_COLLECTIONS.forEach(function(coll){lc[coll]=lc[coll]||[];mergeColl(lc[coll],rc[coll],rc.id,coll);});
 if(num(rc.profileUpdatedAt)>num(lc.profileUpdatedAt)){lc.profile=rc.profile;lc.profileUpdatedAt=num(rc.profileUpdatedAt);}
 if(ts(rc)>ts(lc))lc.updatedAt=ts(rc);});
 for(var i=out.cars.length-1;i>=0;i--){var c=out.cars[i],t=num(del['car:'+c.id]);if(t&&t>ts(c))out.cars.splice(i,1);}
