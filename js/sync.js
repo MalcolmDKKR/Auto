@@ -12,7 +12,14 @@ if(!SB.configured()){this.chip('off');return;}
 if(!Auth.user){this.chip('local');return;}
 if(this.conflict){this.chip('err','Конфликт');return;}
 this.chip(this.pending?'warn':'idle',this.pending?'Не отправлено':null);},
-onAuthReady:function(){this.baseAt=num(StorageManager.get(KEYS.BASE));this.pending=this.isDirty();this.refreshChip();this.startPull();},
+onAuthReady:function(){var prev=StorageManager.get(KEYS.OWNER),id=Auth.user.id;
+if(prev&&prev!==id){clearTimeout(this.timer);
+StorageManager.set('autotracker_acc_'+prev,StateSerializer.serialize(appData));
+var saved=StorageManager.get('autotracker_acc_'+id);
+appData=saved?StateSerializer.deserialize(saved):freshState();
+Undo.snap=null;this.setBase(0);rebuildStamps();persistState();ui.selection.clear();ui.expanded.clear();Render.all();}
+StorageManager.set(KEYS.OWNER,id);
+this.baseAt=num(StorageManager.get(KEYS.BASE));this.pending=this.isDirty();this.conflict=false;this.refreshChip();this.startPull();},
 onSignOut:function(){clearTimeout(this.timer);this.pending=this.isDirty();this.conflict=false;this.refreshChip();},
 setBase:function(t){this.baseAt=num(t);StorageManager.set(KEYS.BASE,String(this.baseAt));},
 chip:function(state,text){this.state=state;var map={off:['cloud-off','Не настроено',''],local:['log-in','Войти','s-warn'],idle:['cloud','Облако','s-ok'],busy:['refresh-cw','Обмен…','s-busy'],ok:['check-circle','Сохранено','s-ok'],err:['alert-triangle','Ошибка','s-err'],warn:['alert-triangle','Не отправлено','s-warn'],offline:['cloud-off','Оффлайн','s-err'],load:['refresh-cw','Загрузка…','s-busy']};var m=map[state]||map.off;
@@ -63,37 +70,40 @@ appData=mergeStates(appData,rem);
 appData.cars.forEach(migrateCar);
 if(!appData.currentCarId||!appData.cars.some(function(c){return c.id===appData.currentCarId;}))appData.currentCarId=appData.cars[0].id;
 appData.meta.updatedAt=Date.now();appData.meta.dirtyAt=appData.meta.updatedAt;appData.meta.schema=5;
-self.pending=true;self.conflict=false;rebuildStamps();persistState();Render.all();
+self.pending=true;self.conflict=false;self.setBase(rem._rev);rebuildStamps();persistState();Render.all();
 var n=countRecords(appData);
 self.log('Слияние завершено: '+n+' '+plural(n,'запись','записи','записей'));
 self.busy=false;
-return self.up(false,true);
+return self.up(false,false);
 }).catch(function(e){self.busy=false;self.chip('err');self.log('Ошибка слияния: '+e.message,true);Toast.show('Ошибка слияния: '+e.message,{type:'err'});});},
 up:function(quiet,force,keepalive){var self=this;
 if(!SB.configured()){this.chip('off');if(!quiet)Toast.show('Подключите Supabase в настройках',{type:'err'});return Promise.resolve();}
 if(!Auth.user){this.chip('local');if(!quiet)Toast.show('Войдите в аккаунт для синхронизации',{type:'info'});return Promise.resolve();}
 if(this.busy)return Promise.resolve();
 this.busy=true;this.chip('busy',force?'Перезапись…':'Проверка…');
-var pre=(!force&&!keepalive)?this._fetch().catch(function(){return null;}):Promise.resolve(null);
-return pre.then(function(remote){
-var remoteAt=num(remote&&remote.meta&&remote.meta.updatedAt);
-var unknownBase=!self.baseAt;
-var conflict=!!remote&&!isEmptyState(remote)&&(unknownBase||remoteAt>self.baseAt+1000);
-if(conflict){
-self.busy=false;self.pending=true;self.conflict=true;self.chip('err','Конфликт');
-self.log(unknownBase?'Конфликт: версия облака неизвестна этому устройству, отправка остановлена':'Конфликт версий: облако новее, отправка остановлена',true);
+var fail=function(e){self.busy=false;self.pending=true;self.chip('err');self.log('Ошибка сохранения: '+e.message,true);if(!quiet)Toast.show('Ошибка сохранения: '+e.message,{type:'err'});};
+var onConflict=function(remote){self.busy=false;self.pending=true;self.conflict=true;self.chip('err','Конфликт');
+self.log('Конфликт версий: отправка остановлена',true);
 if(quiet){Toast.show('Облако изменено на другом устройстве. Автоотправка остановлена.',{type:'err',duration:9000,action:{label:'Решить',fn:function(){self.resolveConflict(remote);}}});return null;}
-return self.resolveConflict(remote);}
+return self.resolveConflict(remote);};
+/* при закрытии вкладки не читаем облако: версию проверит сам запрос записи */
+var pre=keepalive?Promise.resolve(null):this._fetch();
+return pre.then(function(remote){
+if(remote&&!force&&remote._rev!==self.baseAt&&!isEmptyState(remote))return onConflict(remote);
+var rev=remote?remote._rev:self.baseAt;
 self.chip('busy','Сохранение…');
 var sentAt=num(appData.meta&&appData.meta.updatedAt)||Date.now();
 var payload=StateSerializer.toPlain(Object.assign({},appData,{meta:Object.assign({},appData.meta,{dirtyAt:0})}));
-return SB.client.from(SB_TABLE).upsert({user_id:Auth.user.id,data:payload,updated_at:new Date().toISOString()},{onConflict:'user_id'})
-.then(function(res){if(res.error)throw new Error(res.error.message);
-clearTimeout(self.timer);self.busy=false;self.conflict=false;self.setBase(sentAt);
+var row={data:payload,updated_at:new Date().toISOString()};
+var t=SB.client.from(SB_TABLE);
+var q=rev?t.update(row).eq('user_id',Auth.user.id).eq('version',rev):t.insert(Object.assign({user_id:Auth.user.id},row));
+return q.select('version').then(function(res){
+if(res.error&&res.error.code!=='23505')throw new Error(res.error.message);
+if(res.error||!res.data||!res.data.length)return onConflict(null);
+clearTimeout(self.timer);self.busy=false;self.conflict=false;self.setBase(res.data[0].version);
 if(num(appData.meta&&appData.meta.updatedAt)===sentAt)self.markClean();else{self.pending=true;self.queue();}
-self.chip('ok');self.log('Сохранено в облако');if(!quiet)Toast.show('Данные сохранены в облако',{type:'ok'});})
-.catch(function(e){self.busy=false;self.pending=true;self.chip('err');self.log('Ошибка сохранения: '+e.message,true);if(!quiet)Toast.show('Ошибка сохранения: '+e.message,{type:'err'});});
-});},
+self.chip('ok');self.log('Сохранено в облако');if(!quiet)Toast.show('Данные сохранены в облако',{type:'ok'});});
+}).catch(fail);},
 down:function(skipConfirm){var self=this;
 if(!this.creds()){Toast.show('Подключите Supabase и войдите в аккаунт',{type:'info'});return Promise.resolve();}
 if(skipConfirm)return self._pullReplace();
@@ -118,21 +128,25 @@ return this._fetch().then(function(data){self._apply(data);self.chip('ok','За�
 .catch(function(e){self.chip('err');self.log('Ошибка загрузки: '+e.message,true);Toast.show('Ошибка загрузки: '+e.message,{type:'err'});});},
 _fetch:function(){
 if(!this.creds())return Promise.reject(new Error('Нет подключения к облаку'));
-return SB.client.from(SB_TABLE).select('data').eq('user_id',Auth.user.id).maybeSingle()
+return SB.client.from(SB_TABLE).select('data,version').eq('user_id',Auth.user.id).maybeSingle()
 .then(function(res){
 if(res.error)throw new Error(res.error.message);
 var row=res.data;
-if(!row||!row.data||!Array.isArray(row.data.cars))return{cars:[],meta:{updatedAt:0,deleted:{}}};
+if(!row||!row.data||!Array.isArray(row.data.cars))return{cars:[],meta:{updatedAt:0,deleted:{}},_rev:row?num(row.version):0};
 var p=StateSerializer.fromPlain(row.data);
 if(!p||!Array.isArray(p.cars))throw new Error('Неверный формат данных в облаке');
+p._rev=num(row.version);
 return p;});},
 _apply:function(data,label){
+var rev=num(data&&data._rev);
+if(!data||!data.cars||!data.cars.length){this.setBase(rev);this.refreshChip();return;}
+delete data._rev;
 if(!isEmptyState(appData))Undo.commit(label||'Данные заменены версией из облака');else StorageManager.snapshot();
 appData=data;appData.cars.forEach(migrateCar);
 if(!appData.currentCarId||!appData.cars.some(function(c){return c.id===appData.currentCarId;}))appData.currentCarId=appData.cars[0].id;
 if(!appData.meta||typeof appData.meta.updatedAt!=='number')appData.meta={updatedAt:Date.now()};
 appData.meta.dirtyAt=0;appData.meta.schema=5;this.pending=false;this.conflict=false;
-this.setBase(appData.meta.updatedAt);
+this.setBase(rev);
 tombstones();rebuildStamps();
 ui.selection.clear();ui.expanded.clear();ui.selectMode=false;persistState();Render.all();},
 startPull:function(){var self=this;if(!this.creds()||!navigator.onLine)return Promise.resolve();
