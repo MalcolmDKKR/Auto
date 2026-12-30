@@ -8,7 +8,7 @@ deserialize:function(str){return JSON.parse(str,function(k,v){if(v&&v.__t==='Dat
 toPlain:function(obj){return JSON.parse(this.serialize(obj));},
 fromPlain:function(obj){return this.deserialize(JSON.stringify(obj));}
 };
-var KEYS={MAIN:'autotracker_data_v4',THEME:'autotracker_theme',SB_URL:'autotracker_sb_url',SB_KEY:'autotracker_sb_key',HIST:'autotracker_sync_history',UI:'autotracker_ui_v1',BASE:'autotracker_sync_base',VIEWS:'autotracker_views_v1'};
+var KEYS={MAIN:'autotracker_data_v4',THEME:'autotracker_theme',SB_URL:'autotracker_sb_url',SB_KEY:'autotracker_sb_key',HIST:'autotracker_sync_history',UI:'autotracker_ui_v1',BASE:'autotracker_sync_rev',OWNER:'autotracker_owner',VIEWS:'autotracker_views_v1'};
 var SNAP_PREFIX='autotracker_snap_';
 var StorageManager={
 get:function(k){try{return localStorage.getItem(k);}catch(e){EventBus.emit('STORAGE_ERROR',e);return null;}},
