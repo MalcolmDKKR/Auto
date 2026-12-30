@@ -14,7 +14,7 @@ function guardLeaveAdd(){if(ui.tab!=='add'||!isFormDirty())return Promise.resolv
 return Modal.confirm('В форме остались несохранённые изменения. Уйти без сохранения?',{title:'Несохранённые изменения',ok:'Уйти без сохранения',danger:true}).then(function(ok){if(ok)resetCurrentForm();return ok;});}
 function go(tab){return guardLeaveAdd().then(function(ok){if(ok)Render.view(tab);return ok;});}
 function resetExpense(){$('expenseForm').reset();$('expId').value='';$('expDate').value=todayISO();$('expOdo').value=carOdo(curCar());fillExpCats();
-fill($('itemsBox'));addItemRow('','parts');addItemRow('','work');calcExpTotal();markFormClean('expense');}
+fill($('itemsBox'));addItemRow('','parts');calcExpTotal();markFormClean('expense');}
 function addItemRow(name,type,cost){name=name||'';type=type||'parts';cost=cost==null?'':cost;
 var row=h('div',{'class':'item-row'},
 h('select',{'class':'field item-type','aria-label':'Тип строки'},STRUCT.map(function(s){return h('option',{value:s.k,selected:s.k===type,text:s.label});})),
@@ -31,7 +31,7 @@ var items=[];var total=0;document.querySelectorAll('#itemsBox .item-row').forEac
 if(!items.length){Toast.show('Добавьте хотя бы одну строку с суммой больше нуля',{type:'err'});return;}
 if(!isISO($('expDate').value)){Toast.show('Укажите корректную дату',{type:'err'});return;}
 var obj={id:id,date:$('expDate').value,mileage:parseInt($('expOdo').value)||0,category:$('expCategory').value,description:$('expDesc').value.trim(),items:items,totalCost:total};
-var ix=car.expenses.findIndex(function(e){return e.id===id&&!e.isFuel;});if(ix>=0)car.expenses[ix]=obj;else car.expenses.push(obj);
+var ix=car.expenses.findIndex(function(e){return e.id===id&&!e.isFuel;});var old=ix>=0?car.expenses[ix]:null;if(ix>=0)car.expenses[ix]=obj;else car.expenses.push(obj);dropMileageLog(car,old);
 addMileageLog(car,obj.date,obj.mileage);saveState();var ret=ui.editReturn||'journal';ui.editReturn=null;resetExpense();Render.view(ret);Toast.show(ix>=0?'Запись обновлена':'Расход сохранён',{type:'ok'});}
 function resetFuel(){$('fuelForm').reset();$('fuelId').value='';$('fuelDate').value=todayISO();var car=curCar();var fl=fuelOf(car);
 $('fuelOdo').value=carOdo(car)+(fl.length?300:0);
@@ -46,7 +46,7 @@ var liters=num($('fuelLiters').value),price=num($('fuelPrice').value),total=Math
 if(liters<=0||price<=0){Toast.show('Проверьте литры и цену',{type:'err'});return;}
 if(!isISO($('fuelDate').value)){Toast.show('Укажите корректную дату',{type:'err'});return;}
 var obj={id:id,date:$('fuelDate').value,mileage:parseInt($('fuelOdo').value)||0,category:'Топливо',description:'Заправка '+liters+' л',totalCost:total,isFuel:true,fuelLiters:liters,fuelPrice:price,fuelConsumption:null,fuelStation:$('fuelStation').value.trim(),items:[{type:'parts',name:'Топливо',cost:total}]};
-var ix=car.expenses.findIndex(function(e){return e.id===id&&e.isFuel;});if(ix>=0)car.expenses[ix]=obj;else car.expenses.push(obj);
+var ix=car.expenses.findIndex(function(e){return e.id===id&&e.isFuel;});var old=ix>=0?car.expenses[ix]:null;if(ix>=0)car.expenses[ix]=obj;else car.expenses.push(obj);dropMileageLog(car,old);
 addMileageLog(car,obj.date,obj.mileage);recalcFuel(car);saveState();var ret=ui.editReturn||'fuel';ui.editReturn=null;resetFuel();Render.view(ret);Toast.show(ix>=0?'Заправка обновлена':'Заправка сохранена',{type:'ok'});}
 function resetPlan(){$('planForm').reset();$('planId').value='';markFormClean('plan');}
 function editPlan(id){var p=curCar().plans.find(function(x){return x.id===id;});if(!p)return;Drawer.close();ui.editReturn=ui.tab==='add'?'dashboard':ui.tab;
