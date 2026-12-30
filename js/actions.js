@@ -1,9 +1,9 @@
 'use strict';
 /* ═══════════ ДЕЙСТВИЯ ═══════════ */
 function delExpense(id){Modal.confirm('Удалить эту запись расхода? Сразу после удаления можно нажать «Отменить».',{title:'Удалить запись',ok:'Удалить',danger:true}).then(function(ok){if(!ok)return;
-var car=curCar();Undo.commit('Запись удалена');Drawer.close();car.expenses=car.expenses.filter(function(e){return e.id!==id;});ui.selection.delete(id);ui.expanded.delete(id);recalcFuel(car);saveState();Render.view(ui.tab);});}
+var car=curCar();Undo.commit('Запись удалена');Drawer.close();var old=car.expenses.find(function(e){return e.id===id;});car.expenses=car.expenses.filter(function(e){return e.id!==id;});dropMileageLog(car,old);ui.selection.delete(id);ui.expanded.delete(id);recalcFuel(car);saveState();Render.view(ui.tab);});}
 function delFuel(id){Modal.confirm('Удалить эту заправку? Расход пересчитается автоматически.',{title:'Удалить заправку',ok:'Удалить',danger:true}).then(function(ok){if(!ok)return;
-var car=curCar();Undo.commit('Заправка удалена');Drawer.close();car.expenses=car.expenses.filter(function(e){return e.id!==id;});ui.selection.delete(id);ui.expanded.delete(id);recalcFuel(car);saveState();Render.view(ui.tab);});}
+var car=curCar();Undo.commit('Заправка удалена');Drawer.close();var old=car.expenses.find(function(e){return e.id===id;});car.expenses=car.expenses.filter(function(e){return e.id!==id;});dropMileageLog(car,old);ui.selection.delete(id);ui.expanded.delete(id);recalcFuel(car);saveState();Render.view(ui.tab);});}
 function dupExpense(id){var car=curCar();var e=car.expenses.find(function(x){return x.id===id;});if(!e)return;Undo.commit('Запись дублирована');
 var c=StateSerializer.deserialize(StateSerializer.serialize(e));c.id=uid();if(c.isFuel)c.fuelConsumption=null;car.expenses.push(c);recalcFuel(car);Drawer.close();saveState();Render.view(ui.tab);}
 function delMileage(id){Modal.confirm('Удалить запись о пробеге?',{title:'Удалить запись',ok:'Удалить',danger:true}).then(function(ok){if(!ok)return;
@@ -69,7 +69,7 @@ appData.currentCarId=id;ui.selection.clear();ui.expanded.clear();ui.selectMode=f
 persistState();Render.all();});}
 function clearAll(){Modal.confirm('Очистить данные на ЭТОМ устройстве? Облачная копия останется нетронутой — её можно вернуть кнопкой «Из облака». Сразу после очистки доступна отмена.',{title:'Очистить локальные данные',ok:'Очистить локально',danger:true}).then(function(ok){if(!ok)return;
 Undo.commit('Локальные данные очищены');appData=freshState();ui.selection.clear();ui.expanded.clear();ui.selectMode=false;
-saveState(false);Render.all();Toast.show('Облако не изменено. Отправка — только вручную.',{type:'info',duration:7000});});}
+clearTimeout(Sync.timer);Sync.setBase(0);Sync.pending=false;Sync.conflict=false;rebuildStamps();persistState();Render.all();Toast.show('Облако не изменено. Нажмите «Из облака», чтобы вернуть данные.',{type:'info',duration:7000});});}
 function clearCloud(){Modal.confirm('Это удалит данные и в облаке: в Supabase будет отправлена пустая база. Действие необратимо для облачной копии.',{title:'Стереть облачную копию',ok:'Стереть облако',danger:true}).then(function(ok){if(!ok)return;
 if(!Sync.creds()){Toast.show('Облако не подключено или нет входа — стирать нечего',{type:'info'});return;}
 Undo.commit('Облачная копия перезаписана пустой базой');appData=freshState();ui.selection.clear();ui.expanded.clear();ui.selectMode=false;
