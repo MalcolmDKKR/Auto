@@ -43,3 +43,18 @@ grant select, insert, update, delete on table public.autotracker_data to authent
 -- service_role нужен дашборду Supabase (Table Editor).
 grant usage on schema public to service_role;
 grant all on table public.autotracker_data to service_role;
+
+-- ═══ Версия строки: защита от перезаписи ═══
+alter table public.autotracker_data
+  add column if not exists version bigint not null default 1;
+
+create or replace function public.autotracker_bump_version()
+returns trigger language plpgsql as $$
+begin
+  new.version := old.version + 1;
+  return new;
+end $$;
+
+drop trigger if exists at_bump_version on public.autotracker_data;
+create trigger at_bump_version before update on public.autotracker_data
+  for each row execute function public.autotracker_bump_version();
