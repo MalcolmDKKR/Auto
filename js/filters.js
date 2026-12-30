@@ -58,5 +58,5 @@ recalcFuel(car);ui.selection.clear();ui.selectMode=false;saveState();Render.jour
 function bulkDelete(){var ids=selectedVisible();if(!ids.length)return;var hidden=selectedHiddenCount();
 Modal.confirm('Удалить '+ids.length+' '+plural(ids.length,'запись','записи','записей')+' из видимых?'+(hidden?' Скрытые фильтром ('+hidden+') останутся нетронутыми.':'')+' Действие можно отменить сразу после удаления.',{title:'Удалить выбранные',ok:'Удалить '+ids.length,danger:true}).then(function(ok){if(!ok)return;
 var car=curCar();Undo.commit('Удалено '+ids.length+' '+plural(ids.length,'запись','записи','записей'));
-var set=new Set(ids);car.expenses=car.expenses.filter(function(e){return!set.has(e.id);});recalcFuel(car);
+var set=new Set(ids);var gone=car.expenses.filter(function(e){return set.has(e.id);});car.expenses=car.expenses.filter(function(e){return!set.has(e.id);});gone.forEach(function(e){dropMileageLog(car,e);});recalcFuel(car);
 ids.forEach(function(i){ui.selection.delete(i);});ui.selectMode=false;saveState();Render.journal();});}
