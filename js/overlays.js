@@ -8,9 +8,11 @@ function kill(){if(dead)return;dead=true;clearTimeout(tm);t.classList.add('out')
 t.querySelector('.toast-x').addEventListener('click',kill);
 if(action)t.querySelector('.toast-act').addEventListener('click',function(){action.fn();kill();});
 root.append(t);while(root.children.length>4)root.removeChild(root.firstChild);icons();}};
-var Undo={snap:null,
-commit:function(label){this.snap=StateSerializer.serialize(appData);StorageManager.snapshot();var self=this;
-Toast.show(label,{type:'info',duration:8000,action:{label:'Отменить',fn:function(){if(!self.snap)return;appData=StateSerializer.deserialize(self.snap);self.snap=null;ui.selection.clear();ui.expanded.clear();ui.selectMode=false;saveState();Render.all();Toast.show('Действие отменено',{type:'ok'});}}});}
+var Undo={snap:null,rev:0,
+commit:function(label){this.snap=StateSerializer.serialize(appData);StorageManager.snapshot();var self=this,snap=this.snap,mark=this.rev;
+Toast.show(label,{type:'info',duration:8000,action:{label:'Отменить',fn:function(){if(!self.snap)return;
+if(self.snap!==snap||self.rev>mark+1){Toast.show('Отменить уже нельзя: после этого были другие изменения',{type:'info'});return;}
+appData=StateSerializer.deserialize(snap);self.snap=null;ui.selection.clear();ui.expanded.clear();ui.selectMode=false;saveState();Render.all();Toast.show('Действие отменено',{type:'ok'});}}});}
 };
 /* ═══════════ MODAL ═══════════ */
 var Modal={_res:null,_focus:null,
