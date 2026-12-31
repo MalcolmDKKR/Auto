@@ -11,7 +11,11 @@ function h(tag,attrs){var n=document.createElement(tag);attrs=attrs||{};Object.k
 function fill(node){while(node.firstChild)node.removeChild(node.firstChild);for(var i=1;i<arguments.length;i++)pushKid(node,arguments[i]);}
 function ic(name,cls){return h('i',{'data-lucide':name,'class':cls||'ic'});}
 var iconsQueued=false;
-function icons(){if(iconsQueued)return;iconsQueued=true;requestAnimationFrame(function(){iconsQueued=false;try{if(window.lucide)lucide.createIcons();}catch(e){console.warn('icons:',e.message);}});}
+function icons(){if(iconsQueued)return;iconsQueued=true;requestAnimationFrame(function(){iconsQueued=false;try{if(window.lucide){lucide.createIcons();
+/* lucide переносит data-lucide на готовый SVG и пересоздаёт его
+при каждом вызове createIcons. Снимаем атрибут: следующий вызов
+трогает только свежие <i>-плейсхолдеры, а не весь документ. */
+document.querySelectorAll('svg[data-lucide]').forEach(function(s){s.removeAttribute('data-lucide');});}}catch(e){console.warn('icons:',e.message);}});}
 function uid(){return Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8);}
 function num(v){var n=typeof v==='number'?v:parseFloat(v);return isFinite(n)?n:0;}
 function pad2(n){return String(n).padStart(2,'0');}
