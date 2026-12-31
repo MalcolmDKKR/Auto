@@ -322,7 +322,7 @@ var data=StorageManager.readSnap(key);
 if(!data||!Array.isArray(data.cars)||!data.cars.length){Toast.show('Снимок повреждён или пуст',{type:'err'});return;}
 var rec=0;data.cars.forEach(function(c){rec+=((c&&c.expenses)||[]).length;});
 var ts=key.indexOf(SNAP_PREFIX)===0?+key.slice(SNAP_PREFIX.length):parseISO(key.slice(DAY_PREFIX.length)).getTime();
-Modal.confirm('Восстановить снимок от '+fmtStamp(ts)+' ('+data.cars.length+' '+plural(data.cars.length,'машина','машины','машин')+', '+rec+' '+plural(rec,'запись','записи','записей')+'){SNAP}'.replace('{SNAP}','?')+' Текущее состояние сначала уйдёт в снимок — восстановление можно отменить.',{title:'Машина времени',ok:'Восстановить',iconName:'history'}).then(function(ok){if(!ok)return;
+Modal.confirm('Восстановить снимок от '+fmtStamp(ts)+' ('+data.cars.length+' '+plural(data.cars.length,'машина','машины','машин')+', '+rec+' '+plural(rec,'запись','записи','записей')+')? Текущее состояние сначала уйдёт в снимок — восстановление можно отменить.',{title:'Машина времени',ok:'Восстановить',iconName:'history'}).then(function(ok){if(!ok)return;
 Undo.commit('Восстановление снимка');
 appData=data;
 appData.cars.forEach(migrateCar);migrateRoot(appData);
