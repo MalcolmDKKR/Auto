@@ -26,6 +26,7 @@ var p=k.split('-');var label=MONTHS[+p[1]-1]+' '+p[0];
 var rows=curCar().expenses.filter(function(e){return monthKey(e&&e.date)===k;});
 var sum=rows.reduce(function(s,e){return s+num(e.totalCost);},0);
 fill(el,h('span',{'class':'spark-m',text:label}),document.createTextNode(' · '),h('b',{text:fmtM0(sum)}),h('span',{'class':'dim',text:' · '+rows.length+' '+plural(rows.length,'запись','записи','записей')}));}
+function odoText(e){return e.mileage==null?'—':fmtN(e.mileage)+' км';}
 /* ═══════════ РЕНДЕР ═══════════ */
 var Render={
 all:function(){this.header();this.view(ui.tab);updateBulk();},
@@ -57,22 +58,50 @@ var dEl=$('statMonthDelta');
 if(pSum>0){var pct=((mSum-pSum)/pSum)*100;var up=pct>=0;fill(dEl,h('span',{'class':'delta '+(up?'up':'down')},ic(up?'arrow-up-right':'arrow-down-right'),document.createTextNode((up?'+':'')+pct.toFixed(0)+'% к прошлому')));}
 else fill(dEl,h('span',{'class':'dim',text:'прошлый месяц: '+fmtM0(pSum)}));
 renderOdo($('odoCluster'),odo);renderSpark($('heroSpark'),exp);
+/* Сейчас в сезоне: топ-3, остальное — в пит-стоп */
+var items=seasonItems(car);
+$('seasonCard').hidden=!items.length;
+$('seasonBadge').hidden=!items.length;
+if(items.length){updateSpecificNode('seasonBadge',String(items.length));
+fill($('seasonList'),items.slice(0,3).map(seasonRowNode));
+$('seasonMore').hidden=items.length<=3;
+if(items.length>3)updateSpecificNode('seasonMore','Ещё '+(items.length-3)+' → пит-стоп и документы');}
 var plans=car.plans;$('plansCard').hidden=!plans.length;
 if(plans.length){updateSpecificNode('plansTotal',fmtM0(plans.reduce(function(s,p){return s+num(p.cost);},0)));
-fill($('plansList'),plans.map(function(p,i){return h('div',{'class':'plan-row','data-id':p.id,draggable:isDesktop()},
+fill($('plansList'),plans.map(function(p,i){var st=planStatus(car,p);
+var metaCls='plan-meta'+(st.code==='due'?' status-due':st.code==='soon'?' status-soon':st.code==='season'?' status-season':'');
+var muted=p.kind!=='once'&&(st.code==='disabled'||st.code==='snoozed');
+return h('div',{'class':'plan-row'+(muted?' muted':''),'data-id':p.id,draggable:isDesktop()},
 h('span',{'class':'grip'},ic('grip-vertical')),
-h('div',{'class':'grow'},h('div',{style:'font-weight:600;font-size:13.5px',text:p.title}),p.description?h('div',{'class':'mini-det',text:p.description}):null),
+h('div',{'class':'grow'},
+h('div',{style:'display:flex;align-items:center;gap:8px;flex-wrap:wrap'},h('span',{style:'font-weight:600;font-size:13.5px',text:p.title}),h('span',{'class':'badge'+(p.kind==='once'?'':' accent'),text:PLAN_KINDS[p.kind]||'Разовый'})),
+p.kind!=='once'?h('div',{'class':metaCls,text:st.text}):null,
+p.description?h('div',{'class':'mini-det',text:p.description}):null),
 h('span',{'class':'plan-cost',text:num(p.cost)?fmtM0(p.cost):'—'}),
 h('div',{'class':'acts'},
+h('button',{'class':'btn-icon green','data-action':'plan-complete','data-id':p.id,'aria-label':'Выполнено → в журнал',title:'Выполнено → в журнал'},ic('check')),
 h('button',{'class':'btn-icon','data-action':'plan-move','data-id':p.id,'data-dir':'-1','aria-label':'Переместить выше',title:'Выше',disabled:i===0},ic('chevron-up')),
 h('button',{'class':'btn-icon','data-action':'plan-move','data-id':p.id,'data-dir':'1','aria-label':'Переместить ниже',title:'Ниже',disabled:i===plans.length-1},ic('chevron-down')),
 h('button',{'class':'btn-icon accent','data-action':'edit-plan','data-id':p.id,'aria-label':'Изменить',title:'Изменить'},ic('pencil')),
 h('button',{'class':'btn-icon danger','data-action':'del-plan','data-id':p.id,'aria-label':'Удалить',title:'Удалить'},ic('trash-2'))));}));}
+/* Колёса: активный комплект выводится из истории переобувок */
+var sets=car.tireSets;$('wheelsCard').hidden=!sets.length;
+if(sets.length){var act=activeTireSet(car);
+if(act){var tSt=tireStats(car,act);
+fill($('wheelsBody'),h('div',{'class':'wheel-now'},
+h('span',{'class':'wheel-ic'},ic('circle-dot')),
+h('div',{'class':'grow'},
+h('div',{style:'font-weight:700;font-size:14px',text:act.name}),
+h('div',{'class':'mini-det',text:act.size+' · '+TIRE_SEASONS[act.season]+(act.onRims?' · на своих дисках':'')}),
+h('div',{'class':'plan-meta status-season',text:'На них '+fmtN(tSt.km)+' км · '+tSt.installs+' '+plural(tSt.installs,'установка','установки','установок')}))));
+}else fill($('wheelsBody'),h('p',{'class':'mini-det',text:'Комплект не выбран — отметьте переобувку, чтобы видеть, на чём ездите.'}));
+var spare=sets.filter(function(s){return!act||s.id!==act.id;});
+fill($('wheelsSpare'),spare.map(function(s){return h('span',{'class':'fchip'},ic('package'),document.createTextNode(s.name+' · '+s.size+(s.storage?' · '+s.storage:'')));}));}
 var top=exp.slice().sort(function(a,b){return num(b.totalCost)-num(a.totalCost);}).slice(0,5);
 fill($('topList'),top.length?top.map(function(e,i){var cat=catOf(car,e.category);return h('button',{'class':'top-row','data-action':'open','data-id':e.id},
 h('span',{'class':'top-rank',text:i+1}),h('div',{'class':'grow'},h('div',{'class':'trunc',style:'font-weight:600;font-size:13px',text:e.description}),
 h('div',{style:'display:flex;gap:8px;align-items:center;margin-top:4px'},chipEl(cat),h('span',{'class':'rc-date',text:fmtDs(e.date)}))),
-h('div',{style:'text-align:right'},h('div',{'class':'mono',style:'font-weight:700;font-size:13px',text:fmtM0(e.totalCost)}),h('div',{'class':'rc-date',text:fmtN(e.mileage)+' км'})));}):
+h('div',{style:'text-align:right'},h('div',{'class':'mono',style:'font-weight:700;font-size:13px',text:fmtM0(e.totalCost)}),h('div',{'class':'rc-date',text:odoText(e)})));}):
 [h('div',{'class':'empty'},h('span',{'class':'empty-ic'},ic('trophy')),h('p',{text:'Самые дорогие покупки появятся здесь'}),h('button',{'class':'btn btn-soft btn-sm','data-action':'demo-add'},ic('sparkles'),'Показать на демо-данных'))]);
 var units=car.units;
 fill($('unitsStrip'),units.length?units.map(function(u){return h('div',{'class':'unit-card'},h('span',{'class':'unit-ic'},ic(unitIcon(u.type))),
@@ -96,7 +125,7 @@ var bd=h('div',{'class':'breakdown',hidden:!open},breakdownRows(e));
 return h('tr',{'class':sel?'selected':'','data-id':e.id},
 h('td',{'class':'sel-col'},h('input',{type:'checkbox','data-change':'sel-row','data-id':e.id,checked:sel,'aria-label':'Выбрать запись'})),
 h('td',{'class':'mono',style:'white-space:nowrap;font-size:12px',text:fmtD(e.date)}),
-h('td',{'class':'mono',style:'white-space:nowrap;color:var(--text2);font-size:12px',text:fmtN(e.mileage)+' км'}),
+h('td',{'class':'mono',style:'white-space:nowrap;color:var(--text2);font-size:12px',text:odoText(e)}),
 h('td',{},chipEl(cat)),
 h('td',{'class':'desc-cell','data-action':'open','data-id':e.id,tabindex:'0',role:'button','aria-label':'Открыть детали: '+(e.description||'запись')},h('div',{'class':'desc-line'},h('span',{'class':'trunc',text:e.description}),h('button',{'class':'btn-icon','data-action':'expand','data-id':e.id,'aria-label':'Разбивка','aria-expanded':open?'true':'false',title:open?'Свернуть разбивку':'Показать разбивку',style:'width:26px;height:26px;min-height:26px'},ic('chevron-down','ic chev'+(open?' open':'')))),bd),
 h('td',{'class':'r sum',text:fmtM(e.totalCost)}),
@@ -110,7 +139,7 @@ return h('div',{'class':'rowcard'+(sel?' selected':''),'data-id':e.id},
 h('div',{'class':'rc-check'},h('input',{type:'checkbox','data-change':'sel-row','data-id':e.id,checked:sel,'aria-label':'Выбрать запись'})),
 h('div',{'class':'rc-main','data-action':'open','data-id':e.id,tabindex:'0',role:'button','aria-label':'Открыть детали: '+(e.description||'запись')},
 h('div',{'class':'rc-l1'},h('span',{'class':'rc-date',text:fmtD(e.date)}),h('span',{'class':'rc-sum',text:fmtM(e.totalCost)})),
-h('div',{'class':'rc-l2'},chipEl(cat),h('span',{'class':'rc-odo',text:fmtN(e.mileage)+' км'})),
+h('div',{'class':'rc-l2'},chipEl(cat),h('span',{'class':'rc-odo',text:odoText(e)})),
 h('div',{'class':'rc-desc trunc',text:e.description}),
 h('div',{'class':'breakdown',hidden:!open},breakdownRows(e))),
 h('div',{'class':'rc-side'},h('button',{'class':'btn-icon','data-action':'expand','data-id':e.id,'aria-label':'Разбивка','aria-expanded':open?'true':'false',title:open?'Свернуть разбивку':'Показать разбивку'},ic('chevron-down','ic chev'+(open?' open':'')))));}));
@@ -118,28 +147,47 @@ h('div',{'class':'rc-side'},h('button',{'class':'btn-icon','data-action':'expand
 updateBulk();icons();},
 fuel:function(){var car=curCar();recalcFuel(car);var logs=fuelOf(car);
 var total=logs.reduce(function(s,l){return s+num(l.totalCost);},0),liters=logs.reduce(function(s,l){return s+num(l.fuelLiters);},0);
-var cons=logs.filter(function(l){return l.fuelConsumption!=null;}).map(function(l){return num(l.fuelConsumption);});
+/* Среднее — взвешенное по достоверным сегментам, рядом медиана */
+var segL=0,segD=0,trusted=[];
+logs.forEach(function(l){if(l.fuelConsumption!=null&&!l.fuelSuspect){segL+=num(l.fuelSegLiters);segD+=num(l.fuelSegKm);trusted.push(num(l.fuelConsumption));}});
+var avgC=segD>0?(segL/segD)*100:0,medC=median(trusted);
 var prices=logs.map(function(l){return num(l.fuelPrice);}).filter(Boolean);
-countUp($('fuelAvgCons'),(function(){var l=0,d=0;logs.forEach(function(x){var c=num(x.fuelConsumption);if(c>0){l+=num(x.fuelLiters);d+=num(x.fuelLiters)/c;}});return d?l/d:0;})(),function(v){return v.toFixed(1)+' л';});
+countUp($('fuelAvgCons'),avgC,function(v){return v.toFixed(1)+' л';});
+updateSpecificNode('fuelConsDetail',trusted.length?('на 100 км · медиана '+medC.toFixed(1)+' · '+trusted.length+' '+plural(trusted.length,'сегмент','сегмента','сегментов')):'на 100 км · нет достоверных сегментов');
 countUp($('fuelAvgPrice'),prices.length?prices.reduce(function(a,b){return a+b;},0)/prices.length:0,fmtM);
 countUp($('fuelTotal'),total,fmtM0);updateSpecificNode('fuelVolume',liters.toFixed(1)+' литров · '+logs.length+' '+plural(logs.length,'заправка','заправки','заправок'));
 var sorted=logs.slice().sort(function(a,b){return(b.date||'').localeCompare(a.date||'')||num(b.mileage)-num(a.mileage);});
 var empty=!sorted.length;$('fuelEmpty').hidden=!empty;$('fuelTableWrap').hidden=empty;$('fuelCards').hidden=empty;
-function consCell(l){return l.fuelConsumption!=null?h('span',{'class':'cons-badge'+(num(l.fuelConsumption)>15?' hot':''),text:num(l.fuelConsumption).toFixed(1)}):h('span',{'class':'dim',style:'font-size:11px',text:'первая'});}
+function consCell(l){
+if(l.fuelGap||l.fuelVerdict==='gap')return h('span',{'class':'dim',style:'font-size:11px',text:'пропуск'});
+if(l.fuelFull===false)return h('span',{'class':'dim',style:'font-size:11px',text:'частичная'});
+if(l.fuelConsumption==null)return h('span',{'class':'dim',style:'font-size:11px',text:'первая'});
+if(l.fuelSuspect)return h('span',{'class':'cons-badge suspect',title:'Подозрительный сегмент — исключён из среднего. Оцените его в деталях записи.',text:num(l.fuelConsumption).toFixed(1)+' ?'});
+return h('span',{'class':'cons-badge',text:num(l.fuelConsumption).toFixed(1)});}
+function verdictBtns(l){if(!(l.fuelConsumption!=null&&l.fuelSuspect))return null;
+return[h('button',{'class':'btn-icon green','data-action':'fuel-ok','data-id':l.id,title:'Это нормально','aria-label':'Это нормально'},ic('check')),
+h('button',{'class':'btn-icon danger','data-action':'fuel-gap','data-id':l.id,title:'Был пропуск','aria-label':'Был пропуск'},ic('circle-slash'))];}
 function stChip(l){return l.fuelStation?h('span',{'class':'chip',style:'background:'+rgba('#5b8cff',.15)+';color:'+mixHex('#5b8cff',document.documentElement.getAttribute('data-theme')==='dark'?'#ffffff':'#000000',.4)+';border:1px solid '+rgba('#5b8cff',.36)},ic('map-pin','ic'),document.createTextNode(l.fuelStation)):h('span',{'class':'dim',style:'font-size:11.5px;font-style:italic',text:'не указана'});}
-if(isDesktop()){fill($('fuelBody'),sorted.map(function(l){return h('tr',{},
+if(isDesktop()){fill($('fuelBody'),sorted.map(function(l){var vb=verdictBtns(l)||[];
+return h('tr',{},
 h('td',{'class':'mono',style:'white-space:nowrap;font-size:12px',text:fmtD(l.date)}),
 h('td',{'class':'desc-cell','data-action':'open','data-id':l.id,tabindex:'0',role:'button','aria-label':'Открыть заправку'},stChip(l)),
 h('td',{'class':'mono',style:'white-space:nowrap;color:var(--text2);font-size:12px',text:fmtN(l.mileage)+' км'}),
 h('td',{'class':'mono',style:'font-size:12px',text:num(l.fuelLiters).toFixed(2)+' л'}),
 h('td',{'class':'mono',style:'font-size:12px',text:fmtM(l.fuelPrice)}),
 h('td',{'class':'r sum',text:fmtM(l.totalCost)}),h('td',{'class':'c'},consCell(l)),
-h('td',{'class':'r'},h('div',{'class':'acts'},h('button',{'class':'btn-icon accent','data-action':'edit-fuel','data-id':l.id,title:'Изменить','aria-label':'Изменить'},ic('pencil')),h('button',{'class':'btn-icon danger','data-action':'del-fuel','data-id':l.id,title:'Удалить','aria-label':'Удалить'},ic('trash-2')))));}));}
-else{fill($('fuelCards'),sorted.map(function(l){return h('div',{'class':'rowcard'},
+h('td',{'class':'r'},h('div',{'class':'acts'},vb,
+h('button',{'class':'btn-icon accent','data-action':'edit-fuel','data-id':l.id,title:'Изменить','aria-label':'Изменить'},ic('pencil')),
+h('button',{'class':'btn-icon danger','data-action':'del-fuel','data-id':l.id,title:'Удалить','aria-label':'Удалить'},ic('trash-2')))));}));}
+else{fill($('fuelCards'),sorted.map(function(l){var vb=verdictBtns(l);
+return h('div',{'class':'rowcard'},
 h('div',{'class':'rc-main','data-action':'open','data-id':l.id,tabindex:'0',role:'button','aria-label':'Открыть заправку'},
 h('div',{'class':'rc-l1'},h('span',{'class':'rc-date',text:fmtD(l.date)}),h('span',{'class':'rc-sum',text:fmtM(l.totalCost)})),
 h('div',{'class':'rc-l2'},stChip(l),h('span',{'class':'rc-odo',text:fmtN(l.mileage)+' км'})),
-h('div',{'class':'rc-l2'},h('span',{'class':'mono',style:'font-size:12px;color:var(--text2)',text:num(l.fuelLiters).toFixed(1)+' л × '+fmtM(l.fuelPrice)}),consCell(l))),
+h('div',{'class':'rc-l2'},h('span',{'class':'mono',style:'font-size:12px;color:var(--text2)',text:num(l.fuelLiters).toFixed(1)+' л × '+fmtM(l.fuelPrice)}),consCell(l)),
+vb?h('div',{'class':'verdict-row'},
+h('button',{'class':'btn btn-soft btn-sm','data-action':'fuel-ok','data-id':l.id},ic('check'),'Норма'),
+h('button',{'class':'btn btn-danger btn-sm','data-action':'fuel-gap','data-id':l.id},ic('circle-slash'),'Пропуск')):null),
 h('div',{'class':'rc-side'},h('button',{'class':'btn-icon accent','data-action':'edit-fuel','data-id':l.id,'aria-label':'Изменить'},ic('pencil')),h('button',{'class':'btn-icon danger','data-action':'del-fuel','data-id':l.id,'aria-label':'Удалить'},ic('trash-2'))));}));}
 var stats=stationStats(car);$('stationsCard').hidden=!stats.length;
 if(stats.length){var mode=ui.stationMode;function val(s){return mode==='count'?s.count:mode==='sum'?s.sum:s.liters;}
@@ -182,8 +230,11 @@ h('div',{'class':'rc-side'},h('button',{'class':'btn-icon danger','data-action':
 requestAnimationFrame(function(){Charts.mileage(logs);});icons();},
 add:function(){document.querySelectorAll('#addSeg [data-kind]').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-kind')===ui.addTab);});
 $('formExpense').hidden=ui.addTab!=='expense';$('formFuel').hidden=ui.addTab!=='fuel';$('formPlan').hidden=ui.addTab!=='plan';
-fillExpCats();var editing=!!$(ui.addTab==='expense'?'expId':ui.addTab==='fuel'?'fuelId':'planId').value;
-$('editBadge').hidden=!editing;updateSpecificNode('addTitle',editing?'Редактирование':'Новая запись');
+fillExpCats();fillPlanCats();syncPlanForm();renderQuickChips();
+var editing=!!$(ui.addTab==='expense'?'expId':ui.addTab==='fuel'?'fuelId':'planId').value;
+$('editBadge').hidden=!editing;
+if(ui.completePlanId&&ui.addTab==='expense'){var cp=curCar().plans.find(function(p){return p.id===ui.completePlanId;});updateSpecificNode('addTitle','Выполнение: '+(cp?cp.title:'работа'));}
+else updateSpecificNode('addTitle',editing?'Редактирование':'Новая запись');
 if(ui.addTab==='fuel')calcFuelTotal();if(ui.addTab==='expense')calcExpTotal();updateDirtyBadge();icons();},
 settings:function(){var car=curCar();
 fill($('garageList'),appData.cars.map(function(c){var t=c.expenses.reduce(function(s,e){return s+num(e.totalCost);},0);var cur=c.id===appData.currentCarId;
@@ -203,6 +254,7 @@ if($('uId').value&&!car.units.some(function(u){return u.id===$('uId').value;}))r
 fill($('unitsList'),car.units.length?car.units.map(unitRowNode):
 [h('p',{'class':'dim',style:'font-size:12.5px;text-align:center;padding:10px',text:'Агрегаты не добавлены'})]);
 setUnitFormMode($('uId').value);
+renderDocs(false);renderDocs(true);renderTires();renderSnapshots();
 $('sbUrl').value=SB.url;$('sbKey').value=SB.key;this.account();Sync.chip(Sync.state);Sync.renderHistory();if(window.PWA)PWA.renderUI();icons();},
 account:function(){var box=$('accountBox');if(!box)return;
 if(!SB.configured()){fill(box,h('p',{'class':'mini-det',text:'Укажите URL проекта и anon-ключ, затем нажмите «Подключить».'}));icons();return;}
