@@ -215,7 +215,7 @@ car.documents.push({id:uid(),type:'Техосмотр',title:'Диагности
 /* Шины: лето на машине, зима в запасе */
 var summerId=uid(),winterId=uid();
 car.tireSets.push({id:summerId,name:'Michelin Primacy 4',size:'215/55 R17',season:'summer',onRims:true,storage:'Гараж',notes:''});
-car.tireSets.push({id:winterId,name:'Nokian Hakkapeliitta R5',size:'215/55 R17',season:'winter',onRims:false,storage:'Шинный отель,Paid'.replace(',Paid',', оплачено'),notes:'До апреля'});
+car.tireSets.push({id:winterId,name:'Nokian Hakkapeliitta R5',size:'215/55 R17',season:'winter',onRims:false,storage:'Шинный отель, оплачено',notes:'До апреля'});
 function monthsAgoISO(n,day){var t=new Date();return isoOf(new Date(t.getFullYear(),t.getMonth()-n,day));}
 car.tireSwaps.push({id:uid(),date:monthsAgoISO(7,10),mileage:41800,setId:winterId,cost:3200,notes:''});
 car.tireSwaps.push({id:uid(),date:monthsAgoISO(3,14),mileage:46300,setId:summerId,cost:3600,notes:''});
