@@ -10,6 +10,7 @@ var target=e.target instanceof Element?e.target:null;if(!target)return;
 if(!target.closest('#stationWrap'))closeSug();
 var t=target.closest('[data-action]');if(!t||t.disabled)return;
 var a=t.getAttribute('data-action'),id=t.getAttribute('data-id');
+var isRoot=t.getAttribute('data-root')==='1';
 switch(a){
 case'nav':go(t.getAttribute('data-tab'));break;
 case'add':{var kind=t.getAttribute('data-kind')||'expense';guardLeaveAdd().then(function(ok){if(ok)openAdd(kind);});break;}
@@ -61,6 +62,25 @@ case'del-exp':delExpense(id);break;
 case'del-fuel':delFuel(id);break;
 case'del-mil':delMileage(id);break;
 case'del-plan':delPlan(id);break;
+case'plan-complete':completePlan(id);break;
+case'plan-snooze':snoozePlan(id);break;
+case'season-more':{var pc=$('plansCard');if(pc&&!pc.hidden)pc.scrollIntoView({behavior:reducedMotion()?'auto':'smooth',block:'start'});else go('settings');break;}
+case'fuel-ok':setFuelVerdict(id,'ok');break;
+case'fuel-gap':setFuelVerdict(id,'gap');break;
+case'fuel-verdict-clear':setFuelVerdict(id,'');break;
+case'quick-exp':applyQuickExpense(parseInt(t.getAttribute('data-idx')));break;
+case'doc-add':openDocEditor('',isRoot);break;
+case'doc-edit':openDocEditor(id,isRoot);break;
+case'doc-del':delDoc(id,isRoot);break;
+case'doc-renew':renewDoc(id,isRoot);break;
+case'tire-add':openTireEditor('');break;
+case'tire-edit':openTireEditor(id);break;
+case'tire-del':delTire(id);break;
+case'swap-add':openSwapModal(t.getAttribute('data-set')||'');break;
+case'swap-del':delSwap(id);break;
+case'snap-now':snapNow();break;
+case'snap-restore':restoreSnap(t.getAttribute('data-key'));break;
+case'snap-download':downloadSnap(t.getAttribute('data-key'));break;
 case'edit-unit':editUnit(id);break;
 case'unit-cancel':resetUnitForm();$('uType').focus();break;
 case'del-unit':delUnit(id);break;
@@ -94,6 +114,8 @@ case'f-cat':ui.filters.category=t.value;Render.journal();UIStore.save();break;
 case'f-sort':ui.sort=t.value;Render.journal();UIStore.save();break;
 case'f-date-from':ui.filters.dateFrom=t.value;Render.journal();UIStore.save();break;
 case'f-date-to':ui.filters.dateTo=t.value;Render.journal();UIStore.save();break;
+case'plan-kind':syncPlanForm();break;
+case'plan-season-preset':syncPlanForm();break;
 case'sel-row':if(t.checked)ui.selection.add(id);else ui.selection.delete(id);
 {var row=t.closest('tr[data-id],.rowcard[data-id]');if(row)row.classList.toggle('selected',t.checked);}
 updateBulk();break;
@@ -155,7 +177,10 @@ $('fuelForm').addEventListener('submit',onFuelSubmit);
 $('planForm').addEventListener('submit',onPlanSubmit);
 $('mileageForm').addEventListener('submit',function(e){e.preventDefault();var date=$('mDate').value,val=parseInt($('mValue').value)||0;
 if(!isISO(date)||val<=0){Toast.show('Укажите дату и пробег больше нуля',{type:'err'});return;}
-var car=curCar();addMileageLog(car,date,val);saveState();$('mValue').value='';$('mDate').value=todayISO();Render.mileage();Toast.show('Пробег зафиксирован',{type:'ok'});});
+var car=curCar();
+confirmOdo(car,date,val,null).then(function(ok){
+if(!ok){$('mValue').focus();return;}
+addMileageLog(car,date,val);saveState();$('mValue').value='';$('mDate').value=todayISO();Render.mileage();Toast.show('Пробег зафиксирован',{type:'ok'});});});
 $('profileForm').addEventListener('submit',function(e){e.preventDefault();var car=curCar();
 car.profile={model:$('pModel').value.trim(),year:$('pYear').value.trim(),vin:$('pVin').value.trim().toUpperCase(),initialMileage:parseInt($('pOdo').value)||0,initialCost:parseInt($('pCost').value)||0};
 saveState();Render.header();Toast.show('Профиль сохранён',{type:'ok'});});
