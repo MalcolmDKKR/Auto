@@ -24,6 +24,13 @@ function todayISO(){return isoOf(new Date());}
 function parseISO(s){if(typeof s!=='string')return new Date(NaN);var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s);if(!m)return new Date(NaN);var d=new Date(+m[1],+m[2]-1,+m[3]);return isNaN(d.getTime())?new Date(NaN):d;}
 function isISO(s){return !isNaN(parseISO(s).getTime());}
 function monthKey(d){return typeof d==='string'?d.slice(0,7):'';}
+/* Дата + N месяцев с прижатием конца месяца (31 янв + 1 мес → 28/29 фев) */
+function addMonthsISO(s,n){var d=parseISO(s);if(isNaN(d.getTime()))return'';var day=d.getDate();d.setMonth(d.getMonth()+Math.round(num(n)));if(d.getDate()<day)d.setDate(0);return isoOf(d);}
+function daysBetween(a,b){var x=parseISO(a),y=parseISO(b);if(isNaN(x.getTime())||isNaN(y.getTime()))return 0;return Math.round((y.getTime()-x.getTime())/864e5);}
+function todayPlusISO(n){var d=new Date();d.setDate(d.getDate()+Math.round(num(n)));return isoOf(d);}
+function median(arr){if(!arr.length)return 0;var a=arr.slice().sort(function(x,y){return x-y;});var m=Math.floor(a.length/2);return a.length%2?a[m]:(a[m-1]+a[m])/2;}
+function fmtBytes(n){n=num(n);if(n<1024)return n+' Б';if(n<1048576)return (n/1024).toFixed(1)+' КБ';return (n/1048576).toFixed(2)+' МБ';}
+function fmtStamp(ts){var d=new Date(num(ts));if(!isFinite(d.getTime()))return'—';return fmtD(isoOf(d))+' '+pad2(d.getHours())+':'+pad2(d.getMinutes());}
 var THIN='\u202F';
 function moneyStr(n,dec){var v=num(n),neg=v<0;v=Math.abs(v);
 var parts=v.toFixed(dec).split('.');
