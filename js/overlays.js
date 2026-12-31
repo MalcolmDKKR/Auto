@@ -12,7 +12,7 @@ var Undo={snap:null,rev:0,
 commit:function(label){this.snap=StateSerializer.serialize(appData);StorageManager.snapshot();var self=this,snap=this.snap,mark=this.rev;
 Toast.show(label,{type:'info',duration:8000,action:{label:'Отменить',fn:function(){if(!self.snap)return;
 if(self.snap!==snap||self.rev>mark+1){Toast.show('Отменить уже нельзя: после этого были другие изменения',{type:'info'});return;}
-appData=StateSerializer.deserialize(snap);self.snap=null;ui.selection.clear();ui.expanded.clear();ui.selectMode=false;saveState();Render.all();Toast.show('Действие отменено',{type:'ok'});}}});}
+appData=StateSerializer.deserialize(snap);self.snap=null;ui.selection.clear();ui.expanded.clear();ui.selectMode=false;ui.completePlanId=null;saveState();Render.all();Toast.show('Действие отменено',{type:'ok'});}}});}
 };
 /* ═══════════ MODAL ═══════════ */
 var Modal={_res:null,_focus:null,
@@ -42,14 +42,35 @@ if(!ui.drawerId)this._focus=document.activeElement;
 ui.drawerId=id;var cat=catOf(car,e.category);
 var facts=h('div',{'class':'fgrid',style:'margin:14px 0'},
 h('div',{},h('span',{'class':'lbl',text:'Дата'}),h('div',{'class':'mono',style:'font-weight:700',text:fmtD(e.date)})),
-h('div',{},h('span',{'class':'lbl',text:'Пробег'}),h('div',{'class':'mono',style:'font-weight:700',text:fmtN(e.mileage)+' км'})));
+h('div',{},h('span',{'class':'lbl',text:'Пробег'}),h('div',{'class':'mono',style:'font-weight:700',text:e.mileage==null?'—':fmtN(e.mileage)+' км'})));
 var rows=(e.items||[]).map(function(i){var meta=STRUCT.find(function(s){return s.k===(i.type||guessType(i.name));})||STRUCT[0];return h('div',{'class':'bd-row'},ic(meta.icon),h('span',{'class':'grow trunc',text:i.name}),h('b',{text:fmtM(i.cost)}));});
 if(!rows.length)rows=[h('div',{'class':'bd-row'},ic('info'),h('span',{'class':'grow',text:'Разбивка не указана'}),h('b',{text:fmtM(e.totalCost)}))];
-var fuelFacts=e.isFuel?h('div',{'class':'breakdown',style:'margin-top:10px'},
+var fuelFacts=null;
+if(e.isFuel){
+var consText;
+if(e.fuelGap||e.fuelVerdict==='gap')consText='пропуск — цепочка сброшена';
+else if(e.fuelFull===false)consText='частичная — литры в следующем сегменте';
+else if(e.fuelConsumption==null)consText='первая полная заправка';
+else consText=num(e.fuelConsumption).toFixed(1)+' л/100км'+(e.fuelSuspect?' · выброс, вне среднего':'');
+var fRows=[
 h('div',{'class':'bd-row'},ic('map-pin'),h('span',{'class':'grow',text:'АЗС'}),h('b',{text:e.fuelStation||'—'})),
 h('div',{'class':'bd-row'},ic('fuel'),h('span',{'class':'grow',text:'Объём'}),h('b',{text:num(e.fuelLiters).toFixed(2)+' л'})),
 h('div',{'class':'bd-row'},ic('banknote'),h('span',{'class':'grow',text:'Цена за литр'}),h('b',{text:fmtM(e.fuelPrice)})),
-h('div',{'class':'bd-row'},ic('activity'),h('span',{'class':'grow',text:'Расход'}),h('b',{text:e.fuelConsumption!=null?num(e.fuelConsumption).toFixed(1)+' л/100км':'первая заправка'}))):null;
+h('div',{'class':'bd-row'},ic('droplet'),h('span',{'class':'grow',text:'Бак'}),h('b',{text:e.fuelFull===false?'частичный':'до полного'})),
+h('div',{'class':'bd-row'},ic('activity'),h('span',{'class':'grow',text:'Расход'}),h('b',{text:consText}))];
+if(num(e.fuelSegKm)>0)fRows.push(h('div',{'class':'bd-row'},ic('route'),h('span',{'class':'grow',text:'Сегмент'}),h('b',{text:fmtN(e.fuelSegKm)+' км · '+num(e.fuelSegLiters).toFixed(1)+' л'})));
+var verdict=null;
+if(e.fuelConsumption!=null&&e.fuelSuspect){
+verdict=h('div',{'class':'verdict-row'},
+h('button',{'class':'btn btn-soft btn-sm','data-action':'fuel-ok','data-id':e.id},ic('check'),'Это нормально'),
+h('button',{'class':'btn btn-danger btn-sm','data-action':'fuel-gap','data-id':e.id},ic('circle-slash'),'Был пропуск'));
+}else if(e.fuelVerdict==='ok'||e.fuelVerdict==='gap'){
+verdict=h('div',{'class':'verdict-row'},
+h('span',{'class':'badge '+(e.fuelVerdict==='ok'?'ok':'warn'),text:e.fuelVerdict==='ok'?'Оценено: норма':'Оценено: пропуск'}),
+h('button',{'class':'btn btn-ghost btn-sm','data-action':'fuel-verdict-clear','data-id':e.id},ic('rotate-ccw'),'Сбросить оценку'));
+}
+fuelFacts=h('div',{},h('div',{'class':'breakdown',style:'margin-top:10px'},fRows),verdict);
+}
 fill($('drawerBody'),
 h('div',{style:'display:flex;align-items:flex-start;gap:10px'},
 h('div',{'class':'grow'},chipEl(cat),h('h2',{id:'drawerTitle',style:'font-family:var(--font-d);font-size:16px;font-weight:700;margin-top:9px;line-height:1.35',text:e.description||'Без описания'})),
