@@ -106,3 +106,22 @@ button{-webkit-user-select:none;user-select:none}
 .cluster-hero .odo-unit{margin-left:3px;font-size:10px}
 .cluster-hero .odo-lbl{font-size:9px;letter-spacing:.1em}
 }
+/* ── 8. Производительность скролла на мобильных GPU ──
+backdrop-filter = повторное размытие подложки каждый кадр:
+при скролле область под стеклом смещается, авроры анимируются
+всегда. На мобильных это главный источник джанка.
+Стекло остаётся на десктопе (≥900px). */
+@media(max-width:899px){
+.card{background:var(--surfaceSolid);backdrop-filter:none;-webkit-backdrop-filter:none}
+.hdr{background:var(--surfaceSolid);backdrop-filter:none;-webkit-backdrop-filter:none}
+.bg-aurora{filter:blur(60px)}
+}
+/* Дальние строки списков не растеризуются за экраном */
+.rowcard{content-visibility:auto;contain-intrinsic-size:auto 112px}
+/* Закрытые оверлеи не держат backdrop-слои и не ловят Tab.
+visibility дискретна: при закрытии гаснет в конце transition,
+fade-out и слайд панелей сохраняются. */
+.overlay{visibility:hidden;transition:opacity .25s,visibility .32s}
+.overlay.open{visibility:visible}
+.modal-wrap{visibility:hidden;transition:opacity .22s,visibility .28s}
+.modal-wrap.open{visibility:visible}
