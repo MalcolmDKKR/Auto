@@ -1,18 +1,16 @@
 /* ═══════════════════════════════════════════════════════════
-   СЛОЙ ФИНАЛЬНЫХ КОРРЕКЦИЙ · подключается ПОСЛЕ styles.css
-   Здесь только то, что должно победить каскад независимо
-   от истории правок базового файла.
-   ═══════════════════════════════════════════════════════════ */
-
+СЛОЙ ФИНАЛЬНЫХ КОРРЕКЦИЙ · подключается ПОСЛЕ styles.css
+Здесь только то, что должно победить каскад независимо
+от истории правок базового файла.
+═══════════════════════════════════════════════════════════ */
 /* ── 1. Системная подсветка тапа: полное подавление ── */
 *{-webkit-tap-highlight-color:rgba(0,0,0,0)!important}
 button,a,[role="button"],[data-action],[data-modal],[data-auth],[data-change],
 input,select,textarea,label,summary{touch-action:manipulation}
 button{-webkit-user-select:none;user-select:none}
-
 /* ── 2. Тактильность, повторяющая контур элемента ──
-   filter и transform работают с уже отрисованными пикселями,
-   поэтому не создают прямоугольных областей поверх формы. */
+filter и transform работают с уже отрисованными пикселями,
+поэтому не создают прямоугольных областей поверх формы. */
 [data-action]:active:not(:disabled),
 [data-modal]:active:not(:disabled),
 [data-auth]:active:not(:disabled),
@@ -36,10 +34,9 @@ button{-webkit-user-select:none;user-select:none}
 .pick-row:active,.sug-item:active,.nav-btn:active,.seg-btn:active{background:none}
 .desc-cell:active,.rc-main:active{filter:brightness(1.2)}
 .bnav-btn .ic{transition:transform .14s cubic-bezier(.2,.7,.3,1),color .2s}
-
 /* ── 3. Кластер обзора: два независимых трека ──
-   Одометр — auto-колонка с константной шириной.
-   Герой — minmax(0,1fr), сжимается только сам. */
+Одометр — auto-колонка с константной шириной.
+Герой — minmax(0,1fr), сжимается только сам. */
 .cluster-hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start}
 .cluster-hero>.grow{min-width:0;width:100%}
 .cluster-hero .hero-lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -60,13 +57,11 @@ button{-webkit-user-select:none;user-select:none}
 .spark-read{font-size:11.5px;color:var(--text2);line-height:1.35}
 .spark-read b{font-family:var(--font-m);color:var(--cyanInk);font-weight:700}
 .spark-read .spark-m{font-weight:600;color:var(--text)}
-
 /* ── 4. Страховка от горизонтального переполнения ── */
 .card,.chart-wrap,.donut-box,.grid-2>*,.grid-3>*,.fgrid>*,.units-strip>*{min-width:0}
 .chart-wrap canvas,.donut-box canvas{max-width:100%}
 .grid-2,.grid-3,.units-strip,.fgrid{grid-template-columns:minmax(0,1fr)}
 .cluster-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
-
 /* ── 5. Плановые работы: двухэтажная строка на мобильном ── */
 .plan-row .grow{overflow-wrap:break-word}
 @media(max-width:639px){
@@ -74,11 +69,9 @@ button{-webkit-user-select:none;user-select:none}
 .plan-row>.grow{flex:1 1 100%}
 .plan-row .acts{margin-left:auto}
 }
-
 /* ── 6. Нижняя панель: сплошной фон и свой слой ──
-   backdrop-filter над canvas давал пропадание панели и белый артефакт. */
+backdrop-filter над canvas давал пропадание панели и белый артефакт. */
 .bottom-nav{background:var(--surfaceSolid);backdrop-filter:none;-webkit-backdrop-filter:none;transform:translateZ(0)}
-
 /* ── 7. Адаптив треков ── */
 @media(min-width:640px){
 .fgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
@@ -125,3 +118,36 @@ fade-out и слайд панелей сохраняются. */
 .overlay.open{visibility:visible}
 .modal-wrap{visibility:hidden;transition:opacity .22s,visibility .28s}
 .modal-wrap.open{visibility:visible}
+/* ── 9. Сезонный контур: регламент, документы, шины, снимки ── */
+.check-row{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--text2);cursor:pointer;-webkit-user-select:none;user-select:none}
+.check-row input{flex:none}
+.badge.danger{background:var(--dangerSoft);color:var(--redInk);border-color:var(--dangerLine)}
+.badge.ok{background:var(--successSoft);color:var(--greenInk);border-color:var(--successLine)}
+.plan-meta{font-size:11px;margin-top:3px;font-family:var(--font-m);color:var(--text3)}
+.plan-meta.status-due{color:var(--redInk)}
+.plan-meta.status-soon{color:var(--amberInk)}
+.plan-meta.status-season{color:var(--cyanInk)}
+.plan-row.muted{opacity:.55;border-color:var(--line)}
+.season-row{border-color:var(--warnLine)}
+.season-row.overdue{border-color:var(--dangerLine);background:linear-gradient(135deg,var(--dangerSoft),var(--surfaceSolid) 60%)}
+.season-row .acts{flex:none;display:flex;gap:6px;align-items:center}
+.season-ic{width:34px;height:34px;border-radius:10px;background:var(--warnSoft);color:var(--amberInk);display:grid;place-items:center;flex:none;border:1px solid var(--warnLine)}
+.season-row.overdue .season-ic{background:var(--dangerSoft);color:var(--redInk);border-color:var(--dangerLine)}
+.cons-badge.suspect{color:var(--text3);background:var(--surface2);border:1px dashed var(--line2)}
+.fchip.qchip{cursor:pointer;padding:6px 12px;transition:filter .15s,transform .15s}
+.fchip.qchip:hover{filter:brightness(1.18)}
+.fchip.qchip:active{transform:scale(.95)}
+.fchip.qchip .ic{width:12px;height:12px}
+.doc-exp{font-family:var(--font-m);font-size:11.5px;color:var(--text2)}
+.snap-meta{font-family:var(--font-m);font-size:11px;color:var(--text3)}
+.wheel-now{display:flex;gap:12px;align-items:flex-start}
+.wheel-ic{width:42px;height:42px;border-radius:12px;background:var(--accentSoft);color:var(--cyanInk);display:grid;place-items:center;flex:none;border:1px solid var(--accentLine)}
+.wheel-ic .ic{width:20px;height:20px}
+.swap-row{display:flex;align-items:center;gap:10px;padding:8px 11px;border-radius:9px;background:var(--surfaceSolid);border:1px solid var(--line);font-size:12px;flex-wrap:wrap}
+.swap-row time{font-family:var(--font-m);color:var(--text3);font-size:11px;white-space:nowrap}
+.verdict-row{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+@media(max-width:639px){
+.season-row{flex-wrap:wrap;row-gap:8px}
+.season-row>.grow{flex:1 1 calc(100% - 46px)}
+.season-row .acts{margin-left:auto;flex-wrap:wrap}
+}
