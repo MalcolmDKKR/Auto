@@ -27,14 +27,16 @@ else this.map.cat=new Chart($('catChart'),{type:'doughnut',data:{labels:labels,d
 options:{responsive:true,maintainAspectRatio:false,cutout:'70%',plugins:{legend:{display:false},tooltip:this.tip(b,{label:function(c){var arr=c.chart.data.datasets[0].data;var t=arr.reduce(function(s,v){return s+num(v);},0);return c.label+': '+fmtM(c.raw)+(t>0?' ('+((num(c.raw)/t)*100).toFixed(1)+'%)':'');}})}}});
 fill($('catLegend'),rows.map(function(r,i){return h('button',{'class':'legend-row','data-action':'legend-cat','data-cat':r.cat.id,'data-index':i},
 dotEl(r.cat.color),h('span',{'class':'grow trunc',text:r.cat.name}),h('b',{text:fmtM0(r.val)}),h('span',{'class':'pct',text:total>0?((r.val/total)*100).toFixed(1)+'%':'0%'}));}));},
-fuel:function(logs){if(!window.Chart)return;var valid=logs.filter(function(l){return l.fuelConsumption!=null;}).sort(function(a,b){return num(a.mileage)-num(b.mileage);});
+fuel:function(logs){if(!window.Chart)return;
+/* Выбросы (fuelSuspect) не попадают на график — только достоверные сегменты */
+var valid=logs.filter(function(l){return l.fuelConsumption!=null&&!l.fuelSuspect;}).sort(function(a,b){return num(a.mileage)-num(b.mileage);});
 var wrap=$('fuelChartWrap'),empty=$('fuelChartEmpty');
 if(valid.length<2){wrap.hidden=true;empty.hidden=false;if(this.map.fuel){this.map.fuel.data.labels=[];this.map.fuel.data.datasets[0].data=[];this.map.fuel.data.datasets[0].dates=[];this.map.fuel.update('none');}return;}
 wrap.hidden=false;empty.hidden=true;
 var b=this.base(),labels=valid.map(function(l){return fmtN(l.mileage)+' км';}),data=valid.map(function(l){return+num(l.fuelConsumption).toFixed(2);}),dates=valid.map(function(l){return l.date;});
 function fillG(c){var area=c.chart.chartArea;if(!area)return'rgba(34,211,238,.12)';var g=c.chart.ctx.createLinearGradient(0,area.top,0,area.bottom);g.addColorStop(0,'rgba(34,211,238,.3)');g.addColorStop(1,'rgba(91,140,255,0)');return g;}
 if(this.map.fuel){var c=this.map.fuel;c.data.labels=labels;c.data.datasets[0].data=data;c.data.datasets[0].dates=dates;c.data.datasets[0].pointBorderColor=b.tipBg;c.resize();c.update();return;}
-this.map.fuel=new Chart($('fuelChart'),{type:'line',data:{labels:labels,datasets:[{data:data,dates:dates,borderColor:'#22d3ee',backgroundColor:fillG,borderWidth:2.5,fill:true,tension:.35,pointRadius:4,pointHoverRadius:6,pointBackgroundColor:function(c){return num(c.raw)>15?cssVar('--red'):'#22d3ee';},pointBorderColor:b.tipBg,pointBorderWidth:1.5}]},
+this.map.fuel=new Chart($('fuelChart'),{type:'line',data:{labels:labels,datasets:[{data:data,dates:dates,borderColor:'#22d3ee',backgroundColor:fillG,borderWidth:2.5,fill:true,tension:.35,pointRadius:4,pointHoverRadius:6,pointBackgroundColor:'#22d3ee',pointBorderColor:b.tipBg,pointBorderWidth:1.5}]},
 options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false},tooltip:this.tip(b,{title:function(items){var ds=items[0].chart.data.datasets[0];var d=ds.dates&&ds.dates[items[0].dataIndex];return d?fmtD(d):items[0].label;},label:function(c){return'Расход: '+num(c.raw).toFixed(1)+' л/100км';}})},
 scales:{y:{beginAtZero:false,ticks:{color:b.txt,font:{family:"'JetBrains Mono',monospace",size:10}},grid:{color:b.grid},border:{display:false}},x:{ticks:{color:b.txt,maxTicksLimit:7,font:{size:10}},grid:{display:false},border:{display:false}}}}});},
 mileage:function(logs){if(!window.Chart)return;var sorted=logs.slice().sort(function(a,b){return(a.date||'').localeCompare(b.date||'');});
